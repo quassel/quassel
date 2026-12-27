@@ -281,8 +281,8 @@ IgnoreListEditDlg::IgnoreListEditDlg(const IgnoreListManager::IgnoreListItem& it
     connect(&_typeButtonGroup, &QButtonGroup::idClicked, this, &IgnoreListEditDlg::widgetHasChanged);
     connect(&_strictnessButtonGroup, &QButtonGroup::idClicked, this, &IgnoreListEditDlg::widgetHasChanged);
     connect(&_scopeButtonGroup, &QButtonGroup::idClicked, this, &IgnoreListEditDlg::widgetHasChanged);
-    connect(ui.isRegExCheckBox, SIGNAL(stateChanged(int)), this, SLOT(widgetHasChanged()));
-    connect(ui.isActiveCheckBox, SIGNAL(stateChanged(int)), this, SLOT(widgetHasChanged()));
+    connect(ui.isRegExCheckBox, &QCheckBox::checkStateChanged, this, &IgnoreListEditDlg::widgetHasChanged);
+    connect(ui.isActiveCheckBox, &QCheckBox::checkStateChanged, this, &IgnoreListEditDlg::widgetHasChanged);
 
     connect(ui.buttonBox->button(QDialogButtonBox::Ok), &QAbstractButton::clicked, this, &IgnoreListEditDlg::aboutToAccept);
     widgetHasChanged();
