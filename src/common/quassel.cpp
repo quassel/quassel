@@ -231,7 +231,7 @@ void Quassel::setupBuildInfo()
     }
     else {
         // analyze what we got from git-describe
-        static const QRegularExpression rx(QStringLiteral(R"((.*)-(\d+)-g([0-9a-f]+)(-dirty)?$)"));
+        static const QRegularExpression rx(QStringLiteral(R"(^(.*)-(\d+)-g([0-9a-f]+)(-dirty)?$)"));
         const QRegularExpressionMatch match = rx.match(buildInfo.generatedVersion);
         if (match.hasMatch()) {
             QString distance = match.captured(2) == "0" ? QString{} : QString{"%1+%2 "}.arg(match.captured(1), match.captured(2));

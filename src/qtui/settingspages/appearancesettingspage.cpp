@@ -99,7 +99,7 @@ void AppearanceSettingsPage::initLanguageComboBox()
         return;
     }
 
-    static const QRegularExpression rx(QStringLiteral(R"((qt_)?([a-zA-Z_]+)\.qm)"));
+    static const QRegularExpression rx(QRegularExpression::anchoredPattern(QStringLiteral(R"((qt_)?([a-zA-Z_]+)\.qm)")));
     for (const QString& translationFile : translationFiles) {
         const QRegularExpressionMatch match = rx.match(translationFile);
         if (!match.hasMatch())

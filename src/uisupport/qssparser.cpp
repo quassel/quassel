@@ -28,12 +28,9 @@
 
 namespace {
 
-bool exactMatch(const QRegularExpression& rx, const QString& text, QRegularExpressionMatch* matchOut = nullptr)
+QRegularExpression anchoredRegex(const QString& pattern)
 {
-    const QRegularExpressionMatch match = rx.match(text);
-    if (matchOut)
-        *matchOut = match;
-    return match.hasMatch() && match.capturedStart(0) == 0 && match.capturedLength(0) == text.length();
+    return QRegularExpression(QRegularExpression::anchoredPattern(pattern));
 }
 
 }  // namespace
@@ -161,9 +158,9 @@ void QssParser::parsePaletteBlock(const QString& decl, const QString& contents)
     QList<QPalette::ColorGroup> colorGroups;
 
     // Check if we want to apply this palette definition for particular ColorGroups
-    static const QRegularExpression rx(QStringLiteral("Palette((:(normal|active|inactive|disabled))*)"));
-    QRegularExpressionMatch match;
-    if (!exactMatch(rx, decl, &match)) {
+    static const QRegularExpression rx = anchoredRegex(QStringLiteral("Palette((:(normal|active|inactive|disabled))*)"));
+    const QRegularExpressionMatch match = rx.match(decl);
+    if (!match.hasMatch()) {
         qWarning() << Q_FUNC_INFO << tr("Invalid block declaration: %1").arg(decl);
         return;
     }
@@ -215,10 +212,10 @@ std::pair<UiStyle::FormatType, UiStyle::MessageLabel> QssParser::parseFormatType
 
     const std::pair<UiStyle::FormatType, UiStyle::MessageLabel> invalid{FormatType::Invalid, MessageLabel::None};
 
-    static const QRegularExpression rx(QStringLiteral(R"(ChatLine(?:::(\w+))?(?:#([\w\-]+))?(?:\[([=,\\"\w\s-]+)\])?)"));
+    static const QRegularExpression rx = anchoredRegex(QStringLiteral(R"(ChatLine(?:::(\w+))?(?:#([\w\-]+))?(?:\[([=,\\"\w\s-]+)\])?)"));
     // $1: subelement; $2: msgtype; $3: conditionals
-    QRegularExpressionMatch match;
-    if (!exactMatch(rx, decl, &match)) {
+    const QRegularExpressionMatch match = rx.match(decl);
+    if (!match.hasMatch()) {
         qWarning() << Q_FUNC_INFO << tr("Invalid block declaration: %1").arg(decl);
         return invalid;
     }
@@ -295,11 +292,11 @@ std::pair<UiStyle::FormatType, UiStyle::MessageLabel> QssParser::parseFormatType
     }
 
     // Next up: conditional (formats, labels, nickhash)
-    static const QRegularExpression condRx(QStringLiteral(R"lit(\s*([\w\-]+)\s*=\s*"(\w+)"\s*)lit"));
+    static const QRegularExpression condRx = anchoredRegex(QStringLiteral(R"lit(\s*([\w\-]+)\s*=\s*"(\w+)"\s*)lit"));
     if (!conditions.isEmpty()) {
         for (const QString& cond : conditions.split(',', Qt::SkipEmptyParts)) {
-            QRegularExpressionMatch condMatch;
-            if (!exactMatch(condRx, cond, &condMatch)) {
+            const QRegularExpressionMatch condMatch = condRx.match(cond);
+            if (!condMatch.hasMatch()) {
                 qWarning() << Q_FUNC_INFO << tr("Invalid condition %1").arg(cond);
                 return invalid;
             }
@@ -375,10 +372,10 @@ UiStyle::ItemFormatType QssParser::parseItemFormatType(const QString& decl)
 {
     using ItemFormatType = UiStyle::ItemFormatType;
 
-    static const QRegularExpression rx(QStringLiteral(R"((Chat|Nick)ListItem(?:\[([=,\\"\w\s-]+)\])?)"));
+    static const QRegularExpression rx = anchoredRegex(QStringLiteral(R"((Chat|Nick)ListItem(?:\[([=,\\"\w\s-]+)\])?)"));
     // $1: item type; $2: properties
-    QRegularExpressionMatch match;
-    if (!exactMatch(rx, decl, &match)) {
+    const QRegularExpressionMatch match = rx.match(decl);
+    if (!match.hasMatch()) {
         qWarning() << Q_FUNC_INFO << tr("Invalid block declaration: %1").arg(decl);
         return ItemFormatType::Invalid;
     }
@@ -391,10 +388,10 @@ UiStyle::ItemFormatType QssParser::parseItemFormatType(const QString& decl)
     QString type, state;
     if (!properties.isEmpty()) {
         QHash<QString, QString> props;
-        static const QRegularExpression propRx(QStringLiteral(R"lit(\s*([\w\-]+)\s*=\s*"([\w\-]+)"\s*)lit"));
+        static const QRegularExpression propRx = anchoredRegex(QStringLiteral(R"lit(\s*([\w\-]+)\s*=\s*"([\w\-]+)"\s*)lit"));
         for (const QString& prop : properties.split(',', Qt::SkipEmptyParts)) {
-            QRegularExpressionMatch propMatch;
-            if (!exactMatch(propRx, prop, &propMatch)) {
+            const QRegularExpressionMatch propMatch = propRx.match(prop);
+            if (!propMatch.hasMatch()) {
                 qWarning() << Q_FUNC_INFO << tr("Invalid proplist %1").arg(prop);
                 return ItemFormatType::Invalid;
             }
@@ -556,9 +553,9 @@ QBrush QssParser::parseBrush(const QString& str, bool* ok)
         //   [0-9]     Match any digit from 0-9
         // Note that '\' must be escaped as '\\'
         // Helpful interactive website for debugging and explaining:  https://regex101.com/
-        static const QRegularExpression rx(QStringLiteral(R"(palette\s*\(\s*([a-z-0-9]+)\s*\))"));
-        QRegularExpressionMatch match;
-        if (!exactMatch(rx, str, &match)) {
+        static const QRegularExpression rx = anchoredRegex(QStringLiteral(R"(palette\s*\(\s*([a-z-0-9]+)\s*\))"));
+        const QRegularExpressionMatch match = rx.match(str);
+        if (!match.hasMatch()) {
             qWarning() << Q_FUNC_INFO << tr("Invalid palette color role specification: %1").arg(str);
             return QBrush();
         }
@@ -571,9 +568,10 @@ QBrush QssParser::parseBrush(const QString& str, bool* ok)
     }
     else if (str.startsWith("qlineargradient")) {
         static const QString rxFloat(R"(\s*(-?\s*[0-9]*\.?[0-9]+)\s*)");
-        static const QRegularExpression rx(QString(R"(qlineargradient\s*\(\s*x1:%1,\s*y1:%1,\s*x2:%1,\s*y2:%1,(.+)\))").arg(rxFloat));
-        QRegularExpressionMatch match;
-        if (!exactMatch(rx, str, &match)) {
+        static const QRegularExpression rx = anchoredRegex(
+            QString(R"(qlineargradient\s*\(\s*x1:%1,\s*y1:%1,\s*x2:%1,\s*y2:%1,(.+)\))").arg(rxFloat));
+        const QRegularExpressionMatch match = rx.match(str);
+        if (!match.hasMatch()) {
             qWarning() << Q_FUNC_INFO << tr("Invalid gradient declaration: %1").arg(str);
             return QBrush();
         }
@@ -595,9 +593,10 @@ QBrush QssParser::parseBrush(const QString& str, bool* ok)
     }
     else if (str.startsWith("qconicalgradient")) {
         static const QString rxFloat(R"(\s*(-?\s*[0-9]*\.?[0-9]+)\s*)");
-        static const QRegularExpression rx(QString(R"(qconicalgradient\s*\(\s*cx:%1,\s*cy:%1,\s*angle:%1,(.+)\))").arg(rxFloat));
-        QRegularExpressionMatch match;
-        if (!exactMatch(rx, str, &match)) {
+        static const QRegularExpression rx = anchoredRegex(
+            QString(R"(qconicalgradient\s*\(\s*cx:%1,\s*cy:%1,\s*angle:%1,(.+)\))").arg(rxFloat));
+        const QRegularExpressionMatch match = rx.match(str);
+        if (!match.hasMatch()) {
             qWarning() << Q_FUNC_INFO << tr("Invalid gradient declaration: %1").arg(str);
             return QBrush();
         }
@@ -618,9 +617,10 @@ QBrush QssParser::parseBrush(const QString& str, bool* ok)
     }
     else if (str.startsWith("qradialgradient")) {
         static const QString rxFloat(R"(\s*(-?\s*[0-9]*\.?[0-9]+)\s*)");
-        static const QRegularExpression rx(QString(R"(qradialgradient\s*\(\s*cx:%1,\s*cy:%1,\s*radius:%1,\s*fx:%1,\s*fy:%1,(.+)\))").arg(rxFloat));
-        QRegularExpressionMatch match;
-        if (!exactMatch(rx, str, &match)) {
+        static const QRegularExpression rx = anchoredRegex(
+            QString(R"(qradialgradient\s*\(\s*cx:%1,\s*cy:%1,\s*radius:%1,\s*fx:%1,\s*fy:%1,(.+)\))").arg(rxFloat));
+        const QRegularExpressionMatch match = rx.match(str);
+        if (!match.hasMatch()) {
             qWarning() << Q_FUNC_INFO << tr("Invalid gradient declaration: %1").arg(str);
             return QBrush();
         }
@@ -674,8 +674,8 @@ QColor QssParser::parseColor(const QString& str)
         }
     }
     else {
-        static const QRegularExpression rx(QStringLiteral("#?[0-9A-Fa-z]+"));
-        if (exactMatch(rx, str))
+        static const QRegularExpression rx = anchoredRegex(QStringLiteral("#?[0-9A-Fa-z]+"));
+        if (rx.match(str).hasMatch())
             return QColor(str);
     }
     return QColor();
@@ -685,9 +685,9 @@ QColor QssParser::parseColor(const QString& str)
 QssParser::ColorTuple QssParser::parseColorTuple(const QString& str)
 {
     ColorTuple result;
-    static const QRegularExpression rx(QStringLiteral(R"(\(((\s*[0-9]{1,3}%?\s*)(,\s*[0-9]{1,3}%?\s*)*)\))"));
-    QRegularExpressionMatch match;
-    if (!exactMatch(rx, str.trimmed(), &match)) {
+    static const QRegularExpression rx = anchoredRegex(QStringLiteral(R"(\(((\s*[0-9]{1,3}%?\s*)(,\s*[0-9]{1,3}%?\s*)*)\))"));
+    const QRegularExpressionMatch match = rx.match(str.trimmed());
+    if (!match.hasMatch()) {
         return ColorTuple();
     }
     QStringList values = match.captured(1).split(',');
@@ -737,10 +737,10 @@ QGradientStops QssParser::parseGradientStops(const QString& str_)
 
 void QssParser::parseFont(const QString& value, QTextCharFormat* format)
 {
-    static const QRegularExpression rx(
-        "((?:(?:normal|italic|oblique|underline|strikethrough|bold|100|200|300|400|500|600|700|800|900) ){0,2}) ?(\\d+)(pt|px)? \"(.*)\"");
-    QRegularExpressionMatch match;
-    if (!exactMatch(rx, value, &match)) {
+    static const QRegularExpression rx = anchoredRegex(QStringLiteral(
+        R"lit(((?:(?:normal|italic|oblique|underline|strikethrough|bold|100|200|300|400|500|600|700|800|900) ){0,2}) ?(\d+)(pt|px)? "(.*)")lit"));
+    const QRegularExpressionMatch match = rx.match(value);
+    if (!match.hasMatch()) {
         qWarning() << Q_FUNC_INFO << tr("Invalid font specification: %1").arg(value);
         return;
     }
@@ -814,9 +814,9 @@ void QssParser::parseFontWeight(const QString& value, QTextCharFormat* format)
 
 void QssParser::parseFontSize(const QString& value, QTextCharFormat* format)
 {
-    static const QRegularExpression rx(QStringLiteral("(\\d+)(pt|px)"));
-    QRegularExpressionMatch match;
-    if (!exactMatch(rx, value, &match)) {
+    static const QRegularExpression rx = anchoredRegex(QStringLiteral("(\\d+)(pt|px)"));
+    const QRegularExpressionMatch match = rx.match(value);
+    if (!match.hasMatch()) {
         qWarning() << Q_FUNC_INFO << tr("Invalid font size specification: %1").arg(value);
         return;
     }
