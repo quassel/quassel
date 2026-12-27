@@ -152,8 +152,8 @@ endif()
 # Keep Qt deprecation warnings enabled during the migration
 add_definitions(-DQT_DEPRECATED_WARNINGS)
 
-# Keep the disabled-deprecations floor low until the source port is further along
-add_definitions(-DQT_DISABLE_DEPRECATED_BEFORE=0x050500)
+# Disable all Qt APIs that were deprecated in 6.8 and before
+add_definitions(-DQT_DISABLE_DEPRECATED_BEFORE=0x060800)
 
 # Find package dependencies
 #
