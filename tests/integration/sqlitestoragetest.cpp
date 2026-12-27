@@ -67,11 +67,13 @@ TEST_F(SqliteStorageTest, setupInitAndValidateUser)
     NetworkInfo networkInfo;
     networkInfo.networkName = QStringLiteral("TestNet");
     networkInfo.identity = identityId;
-    networkInfo.codecForServer = QByteArrayLiteral("UTF-8");
-    networkInfo.codecForEncoding = QByteArrayLiteral("UTF-8");
-    networkInfo.codecForDecoding = QByteArrayLiteral("UTF-8");
+    // Leave custom encodings cleared (null QByteArray), matching "Use Custom Encodings" unchecked
+    networkInfo.codecForServer.clear();
+    networkInfo.codecForEncoding.clear();
+    networkInfo.codecForDecoding.clear();
     ASSERT_TRUE(Core::createNetwork(userId, networkInfo));
     ASSERT_TRUE(networkInfo.networkId.isValid());
+    EXPECT_TRUE(Core::updateNetwork(userId, networkInfo));
 
     Core::setNetworkConnected(userId, networkInfo.networkId, true);
     const std::vector<NetworkId> connected = Core::connectedNetworks(userId);
