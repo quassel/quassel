@@ -47,7 +47,7 @@ const QString kSniWatcherPath{QLatin1String{"/StatusNotifierWatcher"}};
 const QString kSniPath{QLatin1String{"/StatusNotifierItem"}};
 const QString kXdgNotificationsService{QLatin1String{"org.freedesktop.Notifications"}};
 const QString kXdgNotificationsPath{QLatin1String{"/org/freedesktop/Notifications"}};
-const QString kMenuObjectPath{QLatin1String{"/MenuBar"}};
+const QString kMenuObjectPath{QLatin1String{"/NO_DBUSMENU"}};
 
 StatusNotifierItem::StatusNotifierItem(QWidget* parent)
     : StatusNotifierItemParent(parent)
