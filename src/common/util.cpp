@@ -29,7 +29,6 @@
 #include <QDebug>
 #include <QRegularExpression>
 #include <QTextCodec>
-#include <QTimeZone>
 #include <QVector>
 
 #include "quassel.h"
@@ -372,13 +371,4 @@ QString formatDateTimeToOffsetISO(const QDateTime& dateTime)
     // The expected way to get a UTC offset on ISO 8601 dates
     // Remove the "T" date/time separator
     return dateTime.toOffsetFromUtc(dateTime.offsetFromUtc()).toString(Qt::ISODate).replace(10, 1, " ");
-}
-
-QTimeZone utcTimeZone()
-{
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    return QTimeZone::UTC;
-#else
-    return QTimeZone("UTC");
-#endif
 }

@@ -64,17 +64,10 @@ const QHash<QString, int>& BasicHandler::handlerHash()
 
 namespace {
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
 void* metaCallData(QMetaMethodArgument argument)
 {
     return const_cast<void*>(argument.data);
 }
-#else
-void* metaCallData(QGenericArgument argument)
-{
-    return argument.data();
-}
-#endif
 
 }  // namespace
 

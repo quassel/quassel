@@ -39,11 +39,7 @@ public:
     QStringList providesHandlers();
 
 protected:
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     using MetaCallArgument = QMetaMethodArgument;
-#else
-    using MetaCallArgument = QGenericArgument;
-#endif
 
     virtual void handle(const QString& member,
                         MetaCallArgument val0 = {},

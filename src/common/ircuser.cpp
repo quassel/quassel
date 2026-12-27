@@ -22,6 +22,7 @@
 
 #include <QDebug>
 #include <QTextCodec>
+#include <QTimeZone>
 
 #include "ircchannel.h"
 #include "network.h"
@@ -49,7 +50,7 @@ IrcUser::IrcUser(const QString& hostmask, Network* network)
     , _codecForDecoding(nullptr)
 {
     updateObjectName();
-    _lastAwayMessageTime = QDateTime::fromMSecsSinceEpoch(0, utcTimeZone());
+    _lastAwayMessageTime = QDateTime::fromMSecsSinceEpoch(0, QTimeZone::UTC);
 }
 
 // ====================
@@ -198,7 +199,7 @@ void IrcUser::setIrcOperator(const QString& ircOperator)
 // Therefore, no SYNC call is needed here.
 void IrcUser::setLastAwayMessage(int lastAwayMessage)
 {
-    QDateTime lastAwayMessageTime = QDateTime::fromSecsSinceEpoch(lastAwayMessage, utcTimeZone());
+    QDateTime lastAwayMessageTime = QDateTime::fromSecsSinceEpoch(lastAwayMessage, QTimeZone::UTC);
     setLastAwayMessageTime(lastAwayMessageTime);
 }
 
