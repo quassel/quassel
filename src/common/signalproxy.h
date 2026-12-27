@@ -48,6 +48,7 @@ class SyncableObject;
 class COMMON_EXPORT SignalProxy : public QObject
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("peer.h")
 
     template<typename Slot, typename Callable = typename FunctionTraits<Slot>::FunctionType>
     class SlotObject;
@@ -171,13 +172,10 @@ public:
         restrictTargetPeers(set, std::move(closure));
     }
 
-    // A better version, but only implemented on Qt5 if Initializer Lists exist
-#ifdef Q_COMPILER_INITIALIZER_LISTS
     void restrictTargetPeers(std::initializer_list<Peer*> peers, std::function<void()> closure)
     {
         restrictTargetPeers(QSet<Peer*>(peers), std::move(closure));
     }
-#endif
     /**}@*/
 
     inline int peerCount() const { return _peerMap.size(); }

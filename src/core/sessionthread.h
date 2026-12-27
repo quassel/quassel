@@ -34,6 +34,7 @@ class RemotePeer;
 class SessionThread : public QObject
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("peer.h")
 
 public:
     SessionThread(UserId user, bool restoreState, bool strictIdentEnabled, QObject* parent = nullptr);
