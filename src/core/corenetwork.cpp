@@ -732,10 +732,13 @@ void CoreNetwork::onSocketDisconnected()
     emit socketDisconnected(identityPtr(), localAddress(), localPort(), peerAddress(), peerPort(), _socketId);
     // Reset disconnect expectations
     _disconnectExpected = false;
-    if (_quitRequested || _shuttingDown) {
+    if (_quitRequested) {
         _quitRequested = false;
         setConnectionState(Network::Disconnected);
         Core::setNetworkConnected(userId(), networkId(), false);
+    }
+    else if (_shuttingDown) {
+        setConnectionState(Network::Disconnected);
     }
     else if (_autoReconnectCount != 0) {
         setConnectionState(Network::Reconnecting);
