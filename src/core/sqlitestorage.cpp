@@ -751,11 +751,15 @@ NetworkId SqliteStorage::createNetwork(UserId user, const NetworkInfo& info)
 
 void SqliteStorage::bindNetworkInfo(QSqlQuery& query, const NetworkInfo& info)
 {
+    const auto codecString = [](const QByteArray& codec) {
+        return codec.isEmpty() ? QStringLiteral("") : QString::fromUtf8(codec);
+    };
+
     query.bindValue(":networkname", info.networkName);
     query.bindValue(":identityid", info.identity.toInt());
-    query.bindValue(":encodingcodec", QString(info.codecForEncoding));
-    query.bindValue(":decodingcodec", QString(info.codecForDecoding));
-    query.bindValue(":servercodec", QString(info.codecForServer));
+    query.bindValue(":encodingcodec", codecString(info.codecForEncoding));
+    query.bindValue(":decodingcodec", codecString(info.codecForDecoding));
+    query.bindValue(":servercodec", codecString(info.codecForServer));
     query.bindValue(":userandomserver", info.useRandomServer ? 1 : 0);
     query.bindValue(":perform", info.perform.join("\n"));
     query.bindValue(":useautoidentify", info.useAutoIdentify ? 1 : 0);

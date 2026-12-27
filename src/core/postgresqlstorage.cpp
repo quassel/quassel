@@ -789,11 +789,15 @@ NetworkId PostgreSqlStorage::createNetwork(UserId user, const NetworkInfo& info)
 
 void PostgreSqlStorage::bindNetworkInfo(QSqlQuery& query, const NetworkInfo& info)
 {
+    const auto codecString = [](const QByteArray& codec) {
+        return codec.isEmpty() ? QStringLiteral("") : QString::fromUtf8(codec);
+    };
+
     query.bindValue(":networkname", info.networkName);
     query.bindValue(":identityid", info.identity.isValid() ? info.identity.toInt() : QVariant());
-    query.bindValue(":encodingcodec", QString(info.codecForEncoding));
-    query.bindValue(":decodingcodec", QString(info.codecForDecoding));
-    query.bindValue(":servercodec", QString(info.codecForServer));
+    query.bindValue(":encodingcodec", codecString(info.codecForEncoding));
+    query.bindValue(":decodingcodec", codecString(info.codecForDecoding));
+    query.bindValue(":servercodec", codecString(info.codecForServer));
     query.bindValue(":userandomserver", info.useRandomServer);
     query.bindValue(":perform", info.perform.join("\n"));
     query.bindValue(":useautoidentify", info.useAutoIdentify);
