@@ -23,14 +23,19 @@
 #include <QUuid>
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QTimeZone>
 
 #include "core.h"
+#include "coreidentity.h"
 #include "integrationtestsupport.h"
+#include "message.h"
+#include "network.h"
 
 namespace {
 
@@ -211,6 +216,61 @@ TEST_F(PostgreSqlStorageTest, setupInitAndValidateUser)
         Core::setUserSetting(userId, "integration/test-setting", QStringLiteral("stored-value"));
         EXPECT_EQ(QStringLiteral("stored-value"),
                   Core::getUserSetting(userId, "integration/test-setting").toString());
+
+        CoreIdentity identity(IdentityId{});
+        identity.setToDefaults();
+        const IdentityId identityId = Core::createIdentity(userId, identity);
+        ASSERT_TRUE(identityId.isValid());
+
+        NetworkInfo networkInfo;
+        networkInfo.networkName = QStringLiteral("TestNet");
+        networkInfo.identity = identityId;
+        networkInfo.codecForServer = QByteArrayLiteral("UTF-8");
+        networkInfo.codecForEncoding = QByteArrayLiteral("UTF-8");
+        networkInfo.codecForDecoding = QByteArrayLiteral("UTF-8");
+        ASSERT_TRUE(Core::createNetwork(userId, networkInfo));
+        ASSERT_TRUE(networkInfo.networkId.isValid());
+
+        Core::setNetworkConnected(userId, networkInfo.networkId, true);
+        const std::vector<NetworkId> connected = Core::connectedNetworks(userId);
+        ASSERT_EQ(connected.size(), 1U);
+        EXPECT_EQ(connected[0], networkInfo.networkId);
+
+        const BufferInfo bufferInfo = Core::bufferInfo(userId, networkInfo.networkId, BufferInfo::ChannelBuffer, QStringLiteral("#quassel"), true);
+        ASSERT_TRUE(bufferInfo.isValid());
+
+        const QDateTime expectedTimestamp = QDateTime::fromMSecsSinceEpoch(1714567890123LL, QTimeZone::UTC);
+        Message msg(expectedTimestamp,
+                    bufferInfo,
+                    Message::Plain,
+                    QStringLiteral("Hello PostgreSQL backlog"),
+                    QStringLiteral("alice!user@host"),
+                    QStringLiteral("@"),
+                    QStringLiteral("Alice"),
+                    QStringLiteral("https://example.invalid/alice.png"),
+                    Message::None);
+        ASSERT_TRUE(Core::storeMessage(msg));
+        ASSERT_TRUE(msg.msgId().isValid());
+
+        const std::vector<Message> byBuffer = Core::requestMsgs(userId, bufferInfo.bufferId());
+        ASSERT_EQ(byBuffer.size(), 1U);
+        EXPECT_EQ(byBuffer[0].msgId(), msg.msgId());
+        EXPECT_EQ(byBuffer[0].timestamp().timeSpec(), Qt::UTC);
+        EXPECT_EQ(byBuffer[0].timestamp().toMSecsSinceEpoch(), expectedTimestamp.toMSecsSinceEpoch());
+        EXPECT_EQ(byBuffer[0].contents(), msg.contents());
+
+        const std::vector<Message> allMsgs = Core::requestAllMsgs(userId);
+        ASSERT_EQ(allMsgs.size(), 1U);
+        EXPECT_EQ(allMsgs[0].timestamp().timeSpec(), Qt::UTC);
+        EXPECT_EQ(allMsgs[0].timestamp().toMSecsSinceEpoch(), expectedTimestamp.toMSecsSinceEpoch());
+
+        const std::vector<Message> filteredByBuffer = Core::requestMsgsFiltered(userId, bufferInfo.bufferId());
+        ASSERT_EQ(filteredByBuffer.size(), 1U);
+        EXPECT_EQ(filteredByBuffer[0].msgId(), msg.msgId());
+
+        const std::vector<Message> filteredAllMsgs = Core::requestAllMsgsFiltered(userId);
+        ASSERT_EQ(filteredAllMsgs.size(), 1U);
+        EXPECT_EQ(filteredAllMsgs[0].msgId(), msg.msgId());
     }
 
     QCoreApplication::processEvents();
