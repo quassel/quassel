@@ -26,7 +26,6 @@
 #include <QLocale>
 #include <QSet>
 #include <QString>
-#include <QTimeZone>
 #include <QVariant>
 
 class QTextCodec;
@@ -116,7 +115,6 @@ COMMON_EXPORT QString tryFormatUnixEpoch(const QString& possibleEpochDate,
  * @return Date/time in ISO 8601 format with timezone offset
  */
 COMMON_EXPORT QString formatDateTimeToOffsetISO(const QDateTime& dateTime);
-COMMON_EXPORT QTimeZone utcTimeZone();
 
 namespace detail {
 

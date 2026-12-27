@@ -29,7 +29,6 @@
 
 namespace {
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
 void* metaCallData(QMetaMethodArgument argument)
 {
     return const_cast<void*>(argument.data);
@@ -40,17 +39,6 @@ void* metaCallData(QTemplatedMetaMethodReturnArgument<T> argument)
 {
     return argument.data;
 }
-#else
-void* metaCallData(QGenericArgument argument)
-{
-    return argument.data();
-}
-
-void* metaCallData(QGenericReturnArgument argument)
-{
-    return argument.data();
-}
-#endif
 
 }  // namespace
 

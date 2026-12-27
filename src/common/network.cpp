@@ -23,6 +23,7 @@
 #include <algorithm>
 
 #include <QTextCodec>
+#include <QTimeZone>
 
 #include "peer.h"
 
@@ -984,7 +985,7 @@ void Network::initSetIrcUsersAndChannels(const QVariantMap& usersAndChannels)
         // If the peer doesn't support LongTime, upconvert the lastAwayMessageTime field
         // from the 32-bit numerical seconds value used in older versions to QDateTime
         if (!proxy()->sourcePeer()->hasFeature(Quassel::Feature::LongTime)) {
-            QDateTime lastAwayMessageTime = QDateTime::fromSecsSinceEpoch(map.take("lastAwayMessage").toInt(), utcTimeZone());
+            QDateTime lastAwayMessageTime = QDateTime::fromSecsSinceEpoch(map.take("lastAwayMessage").toInt(), QTimeZone::UTC);
             map["lastAwayMessageTime"] = lastAwayMessageTime;
         }
 
