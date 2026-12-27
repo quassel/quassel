@@ -24,8 +24,10 @@
 
 #include <QDebug>
 #include <QHostInfo>
+#include <QMetaObject>
 #include <QRandomGenerator>
 #include <QTextBoundaryFinder>
+#include <QThread>
 
 #include "core.h"
 #include "coreidentity.h"
@@ -142,7 +144,7 @@ CoreNetwork::~CoreNetwork()
     if (_socket) {
         disconnect(_socket.get(), nullptr, this, nullptr);
     }
-    if (!_skipForceDisconnect && !forceDisconnect()) {
+    if (!forceDisconnect()) {
         qWarning() << QString{"Could not disconnect from network %1 (network ID: %2, user ID: %3)"}
             .arg(networkName())
             .arg(networkId().toInt())
@@ -163,7 +165,6 @@ void CoreNetwork::ensureSocket()
     connect(_socket.get(), &QIODevice::readyRead, this, &CoreNetwork::onSocketHasData);
     connect(_socket.get(), &QSslSocket::encrypted, this, &CoreNetwork::onSocketInitialized);
     connect(_socket.get(), selectOverload<const QList<QSslError>&>(&QSslSocket::sslErrors), this, &CoreNetwork::onSslErrors);
-    _skipForceDisconnect = false;
 }
 
 void CoreNetwork::cacheSocketEndpoint()
@@ -178,18 +179,27 @@ void CoreNetwork::cacheSocketEndpoint()
     _cachedPeerPort = _socket->peerPort();
 }
 
-void CoreNetwork::abandonSocket()
+void CoreNetwork::retireSocket()
 {
     if (!_socket) {
         return;
     }
 
-    // Intentionally leak the socket during shutdown. Qt 6 can still deliver internal TLS
-    // connection events after Quassel gives up on the disconnect timeout, and destroying the
-    // QSslSocket in that state has been crashing in the OpenSSL backend.
     disconnect(_socket.get(), nullptr, this, nullptr);
     cacheSocketEndpoint();
-    _socket.release();
+
+    // Abort and destroy the socket asynchronously on the event loop so any in-flight
+    // Qt 6 / OpenSSL work unwinds cleanly without leaking the socket or file descriptor.
+    QSslSocket* oldSocket = _socket.release();
+    oldSocket->setParent(nullptr);
+    QObject::connect(QThread::currentThread(), &QThread::finished, oldSocket, &QObject::deleteLater);
+    QMetaObject::invokeMethod(
+        oldSocket,
+        [oldSocket]() {
+            oldSocket->abort();
+            oldSocket->deleteLater();
+        },
+        Qt::QueuedConnection);
 }
 
 bool CoreNetwork::forceDisconnect(int msecs)
@@ -384,22 +394,13 @@ void CoreNetwork::disconnectFromIrc(bool requested, const QString& reason, bool 
         tr("Disconnecting. (%1)").arg((!requested && !withReconnect) ? tr("Core Shutdown") : _quitReason)
     ));
 
-    if (_shuttingDown) {
-        // During full core shutdown, don't touch the live TLS transport at all. Qt 6's OpenSSL
-        // backend can still have queued connection work on a socket that is otherwise fully in use,
-        // and even disconnectFromHost() can leave it in the crashy timeout path we've been hitting.
-        _skipForceDisconnect = true;
-        abandonSocket();
-        onSocketDisconnected();
-        return;
-    }
-
     if (socketState() == QAbstractSocket::UnconnectedState) {
         onSocketDisconnected();
     }
     else {
         if (socketState() == QAbstractSocket::ConnectedState) {
-            userInputHandler()->issueQuit(_quitReason, false);
+            // If shutting down, prioritize the QUIT command
+            userInputHandler()->issueQuit(_quitReason, _shuttingDown);
         }
         else {
             _socket->close();
@@ -418,17 +419,8 @@ void CoreNetwork::onSocketCloseTimeout()
         .arg(networkId().toInt())
         .arg(userId().toInt());
 
-    if (_shuttingDown || (_socket && _socket->mode() != QSslSocket::UnencryptedMode)) {
-        // Qt 6's TLS backend can still have pending connection work queued when a disconnect stalls.
-        // Avoid aborting or destroying the SSL socket in that state; mark the network down locally
-        // and recreate the socket if a reconnect is later needed.
-        _skipForceDisconnect = true;
-        abandonSocket();
-        onSocketDisconnected();
-        return;
-    }
-
-    _socket->abort();
+    retireSocket();
+    onSocketDisconnected();
 }
 
 void CoreNetwork::shutdown()
@@ -617,6 +609,10 @@ void CoreNetwork::onSocketHasData()
 
 void CoreNetwork::onSocketError(QAbstractSocket::SocketError error)
 {
+    if (!_socket) {
+        return;
+    }
+
     // Ignore socket closed errors if expected
     if (_disconnectExpected && error == QAbstractSocket::RemoteHostClosedError) {
         return;
@@ -639,6 +635,10 @@ void CoreNetwork::onSocketError(QAbstractSocket::SocketError error)
 
 void CoreNetwork::onSocketInitialized()
 {
+    if (!_socket) {
+        return;
+    }
+
     CoreIdentity* identity = identityPtr();
     if (!identity) {
         qCritical() << "Identity invalid!";
@@ -1605,6 +1605,10 @@ void CoreNetwork::sendAutoWho()
 
 void CoreNetwork::onSslErrors(const QList<QSslError>& sslErrors)
 {
+    if (!_socket) {
+        return;
+    }
+
     Server server = usedServer();
     if (server.sslVerify) {
         // Treat the SSL error as a hard error
