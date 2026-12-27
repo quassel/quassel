@@ -28,8 +28,8 @@ class ChatView;
 
 class ChatViewSettings : public QtUiSettings
 {
-public:
-    Q_ENUMS(OperationMode)
+    Q_GADGET
+
 public:
     enum OperationMode
     {
@@ -37,6 +37,7 @@ public:
         OptIn = 1,
         OptOut = 2
     };
+    Q_ENUM(OperationMode)
     Q_DECLARE_FLAGS(OperationModes, OperationMode)
 
     ChatViewSettings(const QString& id = "__default__");
