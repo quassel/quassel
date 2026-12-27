@@ -23,7 +23,7 @@
       <item>
        <widget class="QRadioButton" name="useQNetworkConfigurationManager">
         <property name="toolTip">
-         <string>Rely on Qt's network configuration manager to detect if we're online</string>
+         <string>Rely on Qt's network information backend to detect if we're online</string>
         </property>
         <property name="text">
          <string>Automatic</string>
