@@ -24,6 +24,7 @@
 #include <QDataStream>
 #include <QSqlDriver>
 #include <QSqlField>
+#include <QTimeZone>
 
 #include "network.h"
 #include "quassel.h"
@@ -1835,7 +1836,8 @@ std::vector<Message> PostgreSqlStorage::requestMsgs(UserId user, BufferId buffer
     while (query.next()) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
-        timestamp = query.value(1).toDateTime().toUTC();
+        timestamp = query.value(1).toDateTime();
+        timestamp.setTimeZone(QTimeZone::UTC);
         Message msg(timestamp,
                     bufferInfo,
                     (Message::Type)query.value(2).toInt(),
@@ -1902,7 +1904,8 @@ std::vector<Message> PostgreSqlStorage::requestMsgsFiltered(
     while (query.next()) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
-        timestamp = query.value(1).toDateTime().toUTC();
+        timestamp = query.value(1).toDateTime();
+        timestamp.setTimeZone(QTimeZone::UTC);
         Message msg(timestamp,
                     bufferInfo,
                     (Message::Type)query.value(2).toInt(),
@@ -1977,7 +1980,8 @@ std::vector<Message> PostgreSqlStorage::requestMsgsForward(
     while (query.next()) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
-        timestamp = query.value(1).toDateTime().toUTC();
+        timestamp = query.value(1).toDateTime();
+        timestamp.setTimeZone(QTimeZone::UTC);
         Message msg(timestamp,
                     bufferInfo,
                     (Message::Type)query.value(2).toInt(),
@@ -2032,7 +2036,8 @@ std::vector<Message> PostgreSqlStorage::requestAllMsgs(UserId user, MsgId first,
     for (int i = 0; i < limit && query.next(); i++) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
-        timestamp = query.value(2).toDateTime().toUTC();
+        timestamp = query.value(2).toDateTime();
+        timestamp.setTimeZone(QTimeZone::UTC);
         Message msg(timestamp,
                     bufferInfoHash[query.value(1).toInt()],
                     (Message::Type)query.value(3).toInt(),
@@ -2095,7 +2100,8 @@ std::vector<Message> PostgreSqlStorage::requestAllMsgsFiltered(
     for (int i = 0; i < limit && query.next(); i++) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
-        timestamp = query.value(2).toDateTime().toUTC();
+        timestamp = query.value(2).toDateTime();
+        timestamp.setTimeZone(QTimeZone::UTC);
         Message msg(timestamp,
                     bufferInfoHash[query.value(1).toInt()],
                     (Message::Type)query.value(3).toInt(),
