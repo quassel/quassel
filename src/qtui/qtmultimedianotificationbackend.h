@@ -50,8 +50,8 @@ private:
     class ConfigWidget;
 
     bool _enabled;
-    std::unique_ptr<QMediaPlayer> _media;
     std::unique_ptr<QAudioOutput> _audioOutput;
+    std::unique_ptr<QMediaPlayer> _media;
 };
 
 class QtMultimediaNotificationBackend::ConfigWidget : public SettingsPage
@@ -77,6 +77,6 @@ private:
     bool _enabled;
     bool _audioAvailable;
     QString _filename;
-    std::unique_ptr<QMediaPlayer> _audioPreview;
     std::unique_ptr<QAudioOutput> _audioPreviewOutput;
+    std::unique_ptr<QMediaPlayer> _audioPreview;
 };
