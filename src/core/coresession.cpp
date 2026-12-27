@@ -614,7 +614,7 @@ void CoreSession::createNetwork(const NetworkInfo& info_, const QStringList& per
     id = info.networkId.toInt();
     if (!_networks.contains(id)) {
         // create persistent chans
-        static const QRegularExpression rx(QStringLiteral(R"(\s*(\S+)(?:\s*(\S+))?\s*)"));
+        static const QRegularExpression rx(QRegularExpression::anchoredPattern(QStringLiteral(R"(\s*(\S+)(?:\s*(\S+))?\s*)")));
         for (const QString& channel : persistentChans) {
             const QRegularExpressionMatch match = rx.match(channel);
             if (!match.hasMatch()) {
