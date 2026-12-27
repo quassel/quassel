@@ -49,8 +49,9 @@ void CoreConnection::init()
     _reconnectTimer.setSingleShot(true);
     connect(&_reconnectTimer, &QTimer::timeout, this, &CoreConnection::reconnectTimeout);
 
-    QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability);
-    _networkInformation = QNetworkInformation::instance();
+    if (QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability)) {
+        _networkInformation = QNetworkInformation::instance();
+    }
     if (_networkInformation) {
         connect(_networkInformation.data(),
                 &QNetworkInformation::reachabilityChanged,
