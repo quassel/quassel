@@ -2284,7 +2284,7 @@ void PostgreSqlStorage::safeExec(QSqlQuery& query)
         QSqlQuery retryQuery(db);
         retryQuery.prepare(query.lastQuery());
         const QVariantList boundValues = query.boundValues();
-        const QStringList boundValueNames = detail::sqlBoundValueNamesCompat(query, 0);
+        const QStringList boundValueNames = query.boundValueNames();
         for (qsizetype i = 0; i < boundValues.size(); ++i) {
             const QString boundValueName = i < boundValueNames.size() ? boundValueNames.at(i) : QString();
             if (boundValueName.isEmpty())
