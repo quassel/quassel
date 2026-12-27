@@ -33,10 +33,10 @@ ongoing Qt 6 / KDE Frameworks 6 migration, so a current compiler is needed:
 
 Other compilers may work, but are not officially supported.
 
-As Quassel is a Qt application, you need the Qt SDK supported by the branch you
-are building. Furthermore, the Boost header-only libraries (at least version
-1.54) and CMake 3.20 or later are required. CMake will tell you about any
-missing dependencies when configuring the project.
+As Quassel is a Qt application, you need Qt 6.8 or later. Furthermore, the Boost
+header-only libraries (at least version 1.70) and CMake 3.20 or later are
+required. CMake will tell you about any missing dependencies when configuring
+the project.
 
 Compiling Quassel - short version
 ---------------------------------
