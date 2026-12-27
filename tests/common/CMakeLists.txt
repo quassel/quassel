@@ -6,6 +6,11 @@ quassel_add_test(IrcDecoderTest)
 
 quassel_add_test(IrcEncoderTest)
 
+quassel_add_test(SerializersTest
+    LIBRARIES
+        Quassel::Test::Util
+)
+
 quassel_add_test(SignalProxyTest
     LIBRARIES
         Quassel::Test::Util

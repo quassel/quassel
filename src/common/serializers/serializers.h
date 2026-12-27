@@ -20,6 +20,8 @@
 
 #pragma once
 
+#include "common-export.h"
+
 #include <QDataStream>
 #include <QHostAddress>
 #include <QTime>
@@ -84,36 +86,36 @@ QString toName(QuasselType type);
 Types::QuasselType fromName(::QByteArray& name);
 }  // namespace Types
 
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariant& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariantList& list);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariantMap& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariant& data, Types::VariantType type);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariant& data, Types::QuasselType type);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, bool& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, int8_t& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, uint8_t& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, int16_t& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, uint16_t& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, int32_t& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, uint32_t& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, qlonglong& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, qulonglong& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, Types::VariantType& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QChar& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QString& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QTime& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QDate& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QDateTime& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QByteArray& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, QStringList& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, Message& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, BufferInfo& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, BufferId& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, IdentityId& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, NetworkId& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, MsgId& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, PeerPtr& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, NetworkInfo& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, Identity& data);
-bool deserialize(QDataStream& stream, const Quassel::Features& features, Network::Server& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariant& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariantList& list);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariantMap& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariant& data, Types::VariantType type);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QVariant& data, Types::QuasselType type);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, bool& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, int8_t& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, uint8_t& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, int16_t& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, uint16_t& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, int32_t& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, uint32_t& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, qlonglong& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, qulonglong& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, Types::VariantType& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QChar& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QString& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QTime& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QDate& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QDateTime& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QByteArray& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, QStringList& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, Message& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, BufferInfo& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, BufferId& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, IdentityId& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, NetworkId& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, MsgId& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, PeerPtr& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, NetworkInfo& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, Identity& data);
+COMMON_EXPORT bool deserialize(QDataStream& stream, const Quassel::Features& features, Network::Server& data);
 }  // namespace Serializers
