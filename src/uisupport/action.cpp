@@ -80,7 +80,8 @@ void Action::setShortcut(const QKeySequence& key, ShortcutTypes type)
     Q_ASSERT(type);
 
     if (type & DefaultShortcut) {
-        setProperty("defaultShortcuts", QVariant::fromValue(QList<QKeySequence>() << key));
+        const QList<QKeySequence> defaults = key.isEmpty() ? QList<QKeySequence>{} : QList<QKeySequence>{key};
+        setProperty("defaultShortcuts", QVariant::fromValue(defaults));
     }
     if (type & ActiveShortcut)
         QAction::setShortcut(key);
