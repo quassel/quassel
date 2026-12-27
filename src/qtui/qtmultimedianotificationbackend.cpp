@@ -79,8 +79,10 @@ SettingsPage* QtMultimediaNotificationBackend::createConfigWidget() const
 
 void QtMultimediaNotificationBackend::createMediaObject(const QString& file)
 {
+    _media.reset();
+    _audioOutput.reset();
+
     if (file.isEmpty()) {
-        _media.reset();
         return;
     }
 
@@ -170,6 +172,7 @@ void QtMultimediaNotificationBackend::ConfigWidget::on_play_clicked()
 {
     if (_audioAvailable) {
         if (!ui.filename->text().isEmpty()) {
+            _audioPreview.reset();
             _audioPreviewOutput = std::make_unique<QAudioOutput>();
             _audioPreview = std::make_unique<QMediaPlayer>();
             _audioPreview->setAudioOutput(_audioPreviewOutput.get());
