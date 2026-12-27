@@ -360,7 +360,7 @@ bool AbstractSqlStorage::watchQuery(QSqlQuery& query)
         qCritical() << "                  last Query:\n" << qPrintable(query.lastQuery());
         qCritical() << "              executed Query:\n" << qPrintable(query.executedQuery());
         const QVariantList boundValues = query.boundValues();
-        const QStringList boundValueNames = detail::sqlBoundValueNamesCompat(query, 0);
+        const QStringList boundValueNames = query.boundValueNames();
         QStringList valueStrings;
         for (qsizetype i = 0; i < boundValues.size(); ++i) {
             const QVariant& boundValue = boundValues.at(i);
