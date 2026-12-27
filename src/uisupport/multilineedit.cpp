@@ -76,6 +76,7 @@ MultiLineEdit::MultiLineEdit(QWidget* parent)
 
 MultiLineEdit::~MultiLineEdit()
 {
+    disconnect(this, &QTextEdit::textChanged, this, &MultiLineEdit::on_textChanged);
 #if defined HAVE_SONNET && !defined HAVE_KDE
     delete _spellCheckDecorator;
 #endif
