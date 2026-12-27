@@ -187,14 +187,29 @@ function(quassel_add_executable _target)
         endforeach()
 
         foreach(module IN LISTS qt_deps)
-            string(REPLACE "::" "" module ${module})
-            foreach(plugin ${${module}_PLUGINS})
-                install(
-                    FILES $<TARGET_PROPERTY:${plugin},LOCATION>
-                    DESTINATION ${BUNDLE_PATH}/Contents/PlugIns/$<TARGET_PROPERTY:${plugin},QT_PLUGIN_TYPE>
-                    COMPONENT ${ARG_COMPONENT}
-                )
-            endforeach()
+            get_target_property(module_plugins ${module} QT_PLUGINS)
+            if(NOT module_plugins)
+                get_target_property(module_plugins ${module} _qt_plugins)
+            endif()
+            if(module_plugins)
+                foreach(plugin IN LISTS module_plugins)
+                    if(TARGET "${plugin}")
+                        set(plugin_target "${plugin}")
+                    elseif(TARGET "Qt6::${plugin}")
+                        set(plugin_target "Qt6::${plugin}")
+                    else()
+                        continue()
+                    endif()
+                    get_target_property(plugin_type ${plugin_target} QT_PLUGIN_TYPE)
+                    if(plugin_type)
+                        install(
+                            FILES $<TARGET_FILE:${plugin_target}>
+                            DESTINATION ${BUNDLE_PATH}/Contents/PlugIns/${plugin_type}
+                            COMPONENT ${ARG_COMPONENT}
+                        )
+                    endif()
+                endforeach()
+            endif()
         endforeach()
 
         # Generate iconset and deploy it as well as a qt.conf enabling plugins
