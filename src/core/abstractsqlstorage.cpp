@@ -625,8 +625,7 @@ bool AbstractSqlMigrationReader::transferMo(MigrationObject moType, T& mo)
     qDebug() << qPrintable(QString("Transferring %1...").arg(AbstractSqlMigrator::migrationObject(moType)));
     int i = 0;
     QFile file;
-    if (!file.open(stdout, QIODevice::WriteOnly))
-        return false;
+    const bool progressOutputOpen = file.open(stdout, QIODevice::WriteOnly);
 
     while (readMo(mo)) {
         if (!_writer->writeMo(mo)) {
@@ -635,12 +634,12 @@ bool AbstractSqlMigrationReader::transferMo(MigrationObject moType, T& mo)
             return false;
         }
         i++;
-        if (i % 1000 == 0) {
+        if (progressOutputOpen && i % 1000 == 0) {
             file.write("*");
             file.flush();
         }
     }
-    if (i > 1000) {
+    if (progressOutputOpen && i > 1000) {
         file.write("\n");
         file.flush();
     }
