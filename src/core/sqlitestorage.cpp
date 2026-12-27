@@ -2333,7 +2333,8 @@ bool SqliteStorage::safeExec(QSqlQuery& query, int retryCount)
 
     // SQLITE_BUSY         5   /* The database file is locked */
     // SQLITE_LOCKED       6   /* A table in the database is locked */
-    if (nativeErrorCode == QLatin1String{"5"} || nativeErrorCode == QLatin1String{"6"}) {
+    const int primaryErrorCode = nativeErrorCode.toInt() & 0xFF;
+    if (primaryErrorCode == 5 || primaryErrorCode == 6) {
         if (retryCount < _maxRetryCount)
             return safeExec(query, retryCount + 1);
     }
