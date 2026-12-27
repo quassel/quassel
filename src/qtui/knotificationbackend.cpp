@@ -25,7 +25,6 @@
 
 #include <KNotification>
 #include <KNotifyConfigWidget>
-#include <knotifications_version.h>
 
 #include "client.h"
 #include "icon.h"
@@ -67,10 +66,13 @@ void KNotificationBackend::notify(const Notification& n)
     auto* notification = new KNotification(type, KNotification::CloseWhenWindowActivated | KNotification::CloseOnTimeout, this);
     notification->setText(message);
     notification->setIconName(QStringLiteral("dialog-information"));
-    notification->setWindow(QtUi::mainWindow()->windowHandle());
+    if (auto* window = QtUi::mainWindow()->windowHandle()) {
+        notification->setWindow(window);
+    }
     auto* defaultAction = notification->addDefaultAction(tr("View"));
-    connect(defaultAction, &KNotificationAction::activated, this, selectOverload<>(&KNotificationBackend::notificationActivated));
-    notification->setProperty("notificationId", n.notificationId);
+    connect(defaultAction, &KNotificationAction::activated, this, [this, notificationId = n.notificationId]() {
+        notificationActivated(notificationId);
+    });
     notification->sendEvent();
 
     _notifications.append(qMakePair(n.notificationId, QPointer<KNotification>(notification)));
@@ -97,16 +99,6 @@ void KNotificationBackend::close(uint notificationId)
 {
     removeNotificationById(notificationId);
     // if(!_notifications.count()) // FIXME make configurable
-}
-
-void KNotificationBackend::notificationActivated()
-{
-    uint id = 0;
-    KNotification* n = qobject_cast<KNotification*>(sender());
-    if (n)
-        id = n->property("notificationId").toUInt();
-
-    notificationActivated(id);
 }
 
 void KNotificationBackend::notificationActivated(SystemTray::ActivationReason reason)
