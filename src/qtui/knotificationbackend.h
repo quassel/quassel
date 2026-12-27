@@ -41,7 +41,6 @@ public:
     SettingsPage* createConfigWidget() const override;
 
 private slots:
-    void notificationActivated();
     void notificationActivated(SystemTray::ActivationReason);
     void notificationActivated(uint notificationId);
 
