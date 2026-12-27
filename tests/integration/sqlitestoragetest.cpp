@@ -20,10 +20,15 @@
 
 #include "testglobal.h"
 
+#include <QDateTime>
+#include <QTimeZone>
 #include <QUuid>
 
 #include "core.h"
+#include "coreidentity.h"
 #include "integrationtestsupport.h"
+#include "message.h"
+#include "network.h"
 
 class SqliteStorageTest : public ::testing::Test
 {
@@ -48,8 +53,58 @@ TEST_F(SqliteStorageTest, setupInitAndValidateUser)
     const UserId userId = Core::getUserId(userName);
     ASSERT_TRUE(userId.isValid());
     EXPECT_EQ(userId, Core::validateUser(userName, password));
+    EXPECT_FALSE(Core::addUser(userName, password).isValid());
 
     Core::setUserSetting(userId, "integration/test-setting", QStringLiteral("stored-value"));
     EXPECT_EQ(QStringLiteral("stored-value"),
               Core::getUserSetting(userId, "integration/test-setting").toString());
+
+    CoreIdentity identity(IdentityId{});
+    identity.setToDefaults();
+    const IdentityId identityId = Core::createIdentity(userId, identity);
+    ASSERT_TRUE(identityId.isValid());
+
+    NetworkInfo networkInfo;
+    networkInfo.networkName = QStringLiteral("TestNet");
+    networkInfo.identity = identityId;
+    networkInfo.codecForServer = QByteArrayLiteral("UTF-8");
+    networkInfo.codecForEncoding = QByteArrayLiteral("UTF-8");
+    networkInfo.codecForDecoding = QByteArrayLiteral("UTF-8");
+    ASSERT_TRUE(Core::createNetwork(userId, networkInfo));
+    ASSERT_TRUE(networkInfo.networkId.isValid());
+
+    Core::setNetworkConnected(userId, networkInfo.networkId, true);
+    const std::vector<NetworkId> connected = Core::connectedNetworks(userId);
+    ASSERT_EQ(connected.size(), 1U);
+    EXPECT_EQ(connected[0], networkInfo.networkId);
+
+    const BufferInfo bufferInfo = Core::bufferInfo(userId, networkInfo.networkId, BufferInfo::ChannelBuffer, QStringLiteral("#quassel"), true);
+    ASSERT_TRUE(bufferInfo.isValid());
+
+    const QDateTime expectedTimestamp = QDateTime::fromMSecsSinceEpoch(1714567890123LL, QTimeZone::UTC);
+    Message msg(expectedTimestamp,
+                bufferInfo,
+                Message::Plain,
+                QStringLiteral("Hello SQLite backlog"),
+                QStringLiteral("alice!user@host"),
+                QStringLiteral("@"),
+                QStringLiteral("Alice"),
+                QStringLiteral("https://example.invalid/alice.png"),
+                Message::None);
+    ASSERT_TRUE(Core::storeMessage(msg));
+    ASSERT_TRUE(msg.msgId().isValid());
+
+    const std::vector<Message> byBuffer = Core::requestMsgs(userId, bufferInfo.bufferId());
+    ASSERT_EQ(byBuffer.size(), 1U);
+    EXPECT_EQ(byBuffer[0].msgId(), msg.msgId());
+    EXPECT_EQ(byBuffer[0].timestamp().toMSecsSinceEpoch(), expectedTimestamp.toMSecsSinceEpoch());
+    EXPECT_EQ(byBuffer[0].contents(), msg.contents());
+    EXPECT_EQ(byBuffer[0].sender(), msg.sender());
+    EXPECT_EQ(byBuffer[0].senderPrefixes(), msg.senderPrefixes());
+    EXPECT_EQ(byBuffer[0].realName(), msg.realName());
+    EXPECT_EQ(byBuffer[0].avatarUrl(), msg.avatarUrl());
+
+    const std::vector<Message> allMsgs = Core::requestAllMsgs(userId);
+    ASSERT_EQ(allMsgs.size(), 1U);
+    EXPECT_EQ(allMsgs[0].timestamp().toMSecsSinceEpoch(), expectedTimestamp.toMSecsSinceEpoch());
 }
