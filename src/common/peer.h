@@ -22,6 +22,8 @@
 
 #include "common-export.h"
 
+#include <cstddef>
+
 #include <QAbstractSocket>
 #include <QDataStream>
 #include <QPointer>
@@ -113,8 +115,21 @@ private:
     int _id = -1;
 };
 
-// We need to special-case Peer* in attached signals/slots, so typedef it for the meta type system
-using PeerPtr = Peer*;
+// We need to special-case Peer* in attached signals/slots and preserve its wire type name
+// as "PeerPtr" in Qt 6, where type aliases resolve to the underlying type's meta-type name.
+struct PeerPtr
+{
+    Peer* ptr{nullptr};
+
+    constexpr PeerPtr() noexcept = default;
+    constexpr PeerPtr(std::nullptr_t) noexcept {}
+    constexpr PeerPtr(Peer* peer) noexcept
+        : ptr(peer)
+    {}
+
+    constexpr operator Peer*() const noexcept { return ptr; }
+    constexpr Peer* operator->() const noexcept { return ptr; }
+};
 Q_DECLARE_METATYPE(PeerPtr)
 
 COMMON_EXPORT QDataStream& operator<<(QDataStream& out, PeerPtr ptr);
