@@ -107,7 +107,7 @@ jobs:
         # following `latest`, which can change the Xcode/SDK combination underneath us.
         osversion: [15]
     env:
-      BREW_FORMULAE: boost ccache qtbase qt5compat qtmultimedia qtsvg qttools qtimageformats qtwebengine
+      BREW_FORMULAE: boost ccache qca qtbase qt5compat qtmultimedia qtsvg qttools qtimageformats qtwebengine
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
 
