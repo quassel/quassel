@@ -1,3 +1,8 @@
+quassel_add_test(AboutDataTest
+    LIBRARIES
+        Quassel::UiSupport
+)
+
 quassel_add_test(ExpressionMatchTest)
 
 quassel_add_test(FuncHelpersTest)
