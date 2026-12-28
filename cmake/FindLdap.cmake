@@ -55,16 +55,27 @@
 # THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #=============================================================================
 
-if (NOT APPLE)
-    find_path(Ldap_INCLUDE_DIRS NAMES ldap.h)
-    find_library(Ldap_LIBRARY NAMES ldap)
-    find_library(Lber_LIBRARY NAMES lber)
-else()
-    # OSX ships with an LDAP.framework which seems to be completely broken.
-    # Force using the working version in /usr instead.
-    find_path(Ldap_INCLUDE_DIRS NAMES ldap.h PATHS /usr/include NO_CMAKE_SYSTEM_PATH)
-    find_library(Ldap_LIBRARY NAMES ldap PATHS /usr/lib NO_CMAKE_SYSTEM_PATH)
-    find_library(Lber_LIBRARY NAMES lber PATHS /usr/lib NO_CMAKE_SYSTEM_PATH)
+if (APPLE)
+    # macOS ships an LDAP.framework that is incompatible with OpenLDAP;
+    # disable framework lookup so CMake searches CMAKE_PREFIX_PATH (e.g.
+    # keg-only Homebrew openldap) and standard library paths instead.
+    if (DEFINED CMAKE_FIND_FRAMEWORK)
+        set(_ldap_saved_find_framework "${CMAKE_FIND_FRAMEWORK}")
+    endif()
+    set(CMAKE_FIND_FRAMEWORK NEVER)
+endif()
+
+find_path(Ldap_INCLUDE_DIRS NAMES ldap.h)
+find_library(Ldap_LIBRARY NAMES ldap)
+find_library(Lber_LIBRARY NAMES lber)
+
+if (APPLE)
+    if (DEFINED _ldap_saved_find_framework)
+        set(CMAKE_FIND_FRAMEWORK "${_ldap_saved_find_framework}")
+        unset(_ldap_saved_find_framework)
+    else()
+        unset(CMAKE_FIND_FRAMEWORK)
+    endif()
 endif()
 
 set(Ldap_LIBRARIES ${Ldap_LIBRARY})
