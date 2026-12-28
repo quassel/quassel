@@ -79,6 +79,7 @@ elseif(MSVC)
     # Compile options
     add_compile_options(
         /EHsc
+        /utf-8
         "$<$<BOOL:${FATAL_WARNINGS}>:/WX>"
     )
 
