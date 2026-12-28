@@ -1,11 +1,6 @@
 # Generates a .qrc file named ${QRC_FILE} with path prefix ${PREFIX}, containing
 # all files matching the glob ${PATTERNS} in the current working directory.
-# This script is intended to be executed using the cmake -P syntax, so the
-# arguments we're interested in start at ARGV3.
-
-set(QRC_FILE ${CMAKE_ARGV3})
-set(PREFIX   ${CMAKE_ARGV4})
-set(PATTERNS ${CMAKE_ARGV5})
+# This script is intended to be executed using cmake -DQRC_FILE=... -DPREFIX=... -DPATTERNS=... -P.
 
 # Find all files matching PATTERNS in the current working directory
 if (PATTERNS)
