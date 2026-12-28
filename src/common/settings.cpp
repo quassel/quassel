@@ -33,7 +33,7 @@ QHash<QString, QVariant> Settings::_settingsCache;
 QHash<QString, bool> Settings::_settingsKeyPersistedCache;
 QHash<QString, std::shared_ptr<SettingsChangeNotifier>> Settings::_settingsChangeNotifier;
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 #    define create_qsettings QSettings s(QCoreApplication::organizationDomain(), _appName)
 #else
 #    define create_qsettings QSettings s(fileName(), format())

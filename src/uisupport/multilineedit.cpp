@@ -198,7 +198,7 @@ void MultiLineEdit::updateSizeHint()
     opt.midLineWidth = midLineWidth();
     opt.state |= QStyle::State_Sunken;
     QWidget* widget = this;
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     widget = 0;
 #endif
     QSize s = style()->sizeFromContents(QStyle::CT_LineEdit, &opt, QSize(100, h), widget);
@@ -741,7 +741,7 @@ void MultiLineEdit::on_textChanged()
                 msg += "...</p>";
                 QMessageBox question(QMessageBox::NoIcon, tr("Paste Protection"), msg, QMessageBox::Yes | QMessageBox::No);
                 question.setDefaultButton(QMessageBox::No);
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
                 question.setWindowFlags(question.windowFlags() | Qt::Sheet);
 #endif
                 if (question.exec() != QMessageBox::Yes)

@@ -26,7 +26,7 @@
 #include <QString>
 #include <QVariantMap>
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 #    include <CoreServices/CoreServices.h>
 
 #    include "mac_utils.h"
@@ -104,7 +104,7 @@ QString Identity::defaultNick()
 {
     QString nick = QString("quassel%1").arg(QRandomGenerator::global()->bounded(256));  // FIXME provide more sensible default nicks
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     QString shortUserName = CFStringToQString(CSCopyUserName(true));
     if (!shortUserName.isEmpty())
         nick = shortUserName;
@@ -142,7 +142,7 @@ QString Identity::defaultRealName()
 {
     QString generalDefault = tr("Quassel IRC User");
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     return CFStringToQString(CSCopyUserName(false));
 
 #elif defined(Q_OS_UNIX)

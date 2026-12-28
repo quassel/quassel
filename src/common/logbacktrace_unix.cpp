@@ -20,7 +20,7 @@
 
 #include "quassel.h"
 
-#if defined(HAVE_BACKTRACE) && !defined(Q_OS_MAC)
+#if defined(HAVE_BACKTRACE) && !defined(Q_OS_MACOS)
 #    define BUILD_CRASHHANDLER
 #    include <QDebug>
 #    include <QFile>

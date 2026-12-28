@@ -473,7 +473,7 @@ void MainWin::setupActions()
            new Action(tr("Activate the buffer search"), coll, this, &MainWin::onBufferSearchTriggered, QKeySequence(Qt::CTRL | Qt::Key_S))}});
 
     // Jump keys
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     const int bindModifier = Qt::ControlModifier | Qt::AltModifier;
     const int jumpModifier = Qt::ControlModifier;
 #else
@@ -1116,7 +1116,7 @@ void MainWin::setupToolBars()
             QtUi::toolBarActionProvider(),
             &ToolBarActionProvider::onNickSelectionChanged);
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     setUnifiedTitleAndToolBarOnMac(true);
 #endif
 
@@ -1154,7 +1154,7 @@ void MainWin::setupToolBars()
     QtUi::toolBarActionProvider()->addActions(_nickToolBar, ToolBarActionProvider::NickToolBar);
     _toolbarMenu->addAction(_nickToolBar->toggleViewAction());
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     QtUiSettings uiSettings;
 
     bool visible = uiSettings.value("ShowMainToolBar", QVariant(true)).toBool();
@@ -1165,7 +1165,7 @@ void MainWin::setupToolBars()
 
 void MainWin::saveMainToolBarStatus(bool enabled)
 {
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     QtUiSettings uiSettings;
     uiSettings.setValue("ShowMainToolBar", enabled);
 #else

@@ -213,7 +213,7 @@ void Logger::outputMessage(const LogEntry& message)
         _logFile.write(msgWithTime(message));
     }
 
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
     // For fatal messages, write log to dump file
     if (message.logLevel == LogLevel::Fatal) {
         QFile dumpFile{Quassel::instance()->coreDumpFileName()};
