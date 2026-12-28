@@ -314,3 +314,8 @@ void StatusNotifierItemDBus::Scroll(int delta, const QString& orientation)
     // Qt::Orientation dir = (orientation.toLower() == "horizontal" ? Qt::Horizontal : Qt::Vertical);
     // emit m_statusNotifierItem->scrollRequested(delta, dir);
 }
+
+void StatusNotifierItemDBus::ProvideXdgActivationToken(const QString& token)
+{
+    qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
+}
