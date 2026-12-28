@@ -1,0 +1,105 @@
+# Periodically check for new commits on quassel/quassel-i18n:master and open
+# (or update) a Pull Request bumping the po/ submodule pointer.
+name: Update Translations Submodule
+
+on:
+  schedule:
+    # Run weekly on Mondays at 04:42 UTC (after quassel-i18n's daily sync)
+    - cron: '42 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-translations-submodule
+  cancel-in-progress: false
+
+jobs:
+  update-submodule:
+    name: Update po submodule
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          submodules: true
+          token: ${{ secrets.QUASSEL_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Update po submodule to latest master
+        id: update
+        run: |
+          old_sha=$(git -C po rev-parse HEAD)
+          git -C po fetch origin master
+          git submodule update --remote po
+          new_sha=$(git -C po rev-parse HEAD)
+
+          if [ "$old_sha" = "$new_sha" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "po submodule is already up to date ($new_sha)."
+            exit 0
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "old_sha=$old_sha" >> "$GITHUB_OUTPUT"
+          echo "new_sha=$new_sha" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "summary<<EOF"
+            git -C po log --oneline --no-decorate "${old_sha}..${new_sha}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push submodule update branch
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          branch="bot/update-translations"
+          git config user.name "quassel-bot"
+          git config user.email "devel@quassel-irc.org"
+          git checkout -B "$branch"
+          git add po
+
+          {
+            echo "i18n: Update translations submodule"
+            echo ""
+            echo "Updates po/ from ${OLD_SHA:0:8} to ${NEW_SHA:0:8}:"
+            echo ""
+            printf '%s\n' "$SUMMARY"
+          } > /tmp/commit_msg.txt
+
+          git commit -F /tmp/commit_msg.txt
+          git push --force origin "HEAD:${branch}"
+        env:
+          OLD_SHA: ${{ steps.update.outputs.old_sha }}
+          NEW_SHA: ${{ steps.update.outputs.new_sha }}
+          SUMMARY: ${{ steps.update.outputs.summary }}
+
+      - name: Create or update Pull Request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.QUASSEL_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          OLD_SHA: ${{ steps.update.outputs.old_sha }}
+          NEW_SHA: ${{ steps.update.outputs.new_sha }}
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          branch="bot/update-translations"
+          title="i18n: Update translations submodule"
+
+          {
+            echo "Automated update of the \`po/\` (\`quassel-i18n\`) submodule from \`${OLD_SHA:0:8}\` to \`${NEW_SHA:0:8}\`."
+            echo ""
+            echo "### Changes in \`quassel/quassel-i18n\`"
+            echo '```'
+            printf '%s\n' "$SUMMARY"
+            echo '```'
+          } > /tmp/pr_body.txt
+
+          existing_pr=$(gh pr list --head "$branch" --base master --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" --title "$title" --body-file /tmp/pr_body.txt
+          else
+            gh pr create --base master --head "$branch" --title "$title" --body-file /tmp/pr_body.txt
+          fi
