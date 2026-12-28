@@ -94,6 +94,14 @@ elseif(MSVC)
         add_compile_options("$<$<NOT:$<CONFIG:Debug>>:/guard:ehcont>")
     endif()
 
+    if (CCACHE_PROGRAM AND NOT POLICY CMP0141)
+        # Fallback for CMake < 3.25: switch /Zi to /Z7 so MSVC builds are cacheable
+        foreach(_cfg IN ITEMS DEBUG RELWITHDEBINFO)
+            string(REGEX REPLACE "/Z[iI]" "/Z7" CMAKE_CXX_FLAGS_${_cfg} "${CMAKE_CXX_FLAGS_${_cfg}}")
+            string(REGEX REPLACE "/Z[iI]" "/Z7" CMAKE_C_FLAGS_${_cfg} "${CMAKE_C_FLAGS_${_cfg}}")
+        endforeach()
+    endif()
+
     # Increase warning level on MSVC
     # CMake puts /W3 in CMAKE_CXX_FLAGS which will be appended later, so we need to replace
     string(REPLACE "/W3" "/W4" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
