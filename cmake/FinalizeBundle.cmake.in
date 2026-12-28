@@ -138,7 +138,7 @@ _codesign_item("${BUNDLE_PATH}")
 # Create the DMG image
 message(STATUS "Creating DMG image...")
 execute_process(
-    COMMAND hdiutil create "${DMG_PATH}" -srcfolder "${BUNDLE_PATH}" -format "UDBZ" -fs "HFS+" -volname "Quassel IRC"
+    COMMAND hdiutil create "${DMG_PATH}" -srcfolder "${BUNDLE_PATH}" -format "ULFO" -fs "HFS+" -volname "Quassel IRC"
     RESULT_VARIABLE result
 )
 if(NOT result EQUAL 0)
