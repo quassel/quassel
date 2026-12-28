@@ -179,12 +179,13 @@ jobs:
 # ------------------------------------------------------------------------------------------------------------------------------------------
   build-windows:
     name: Windows
-    runs-on: windows-latest
-    continue-on-error: true
-    if: false # Disabled pending Qt6 Craft validation
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: pwsh
     env:
       WORKSPACE: ${{ github.workspace }}
-      CRAFT: /C/CraftMaster/windows-msvc2019_64-cl/craft/bin/craft.py
+      CRAFT: C:\CraftMaster\windows-cl-msvc2026-x86_64\craft\bin\craft.py
 
     steps:
     - name: Check out source code
@@ -195,31 +196,48 @@ jobs:
 
     - name: Fetch tag information
       if: startsWith(github.ref, 'refs/tags/')
-      run: git fetch -f origin $GITHUB_REF:$GITHUB_REF
+      run: git fetch -f origin "${env:GITHUB_REF}:${env:GITHUB_REF}"
+
+    - name: Cache Craft downloads
+      uses: actions/cache@v6
+      with:
+        path: C:/CraftMaster/downloads
+        key: ${{ runner.os }}-craft-26.12-${{ hashFiles('.craftsettings.ini') }}
+        restore-keys: |
+          ${{ runner.os }}-craft-26.12-
 
     - name: Clone CraftMaster
-      run: git clone --depth=1 https://invent.kde.org/packaging/craftmaster.git /C/CraftMaster/CraftMaster
+      run: git clone --depth=1 https://invent.kde.org/packaging/craftmaster.git C:\CraftMaster\CraftMaster
 
     - name: Configure CraftMaster
-      run: python /C/CraftMaster/CraftMaster/CraftMaster.py --config $WORKSPACE/.craftsettings.ini --variables "WORKSPACE=$WORKSPACE"
+      run: python -X utf8 -u C:\CraftMaster\CraftMaster\CraftMaster.py --config "$env:WORKSPACE\.craftsettings.ini" --variables "WORKSPACE=$env:WORKSPACE"
 
     - name: Add Quassel blueprint
-      run: python $CRAFT --add-blueprint-repository https://github.com/quassel/craft-blueprints-quassel.git
+      run: python -X utf8 -u "$env:CRAFT" --add-blueprint-repository https://github.com/quassel/craft-blueprints-quassel.git
 
     - name: Install NSIS
-      run: python $CRAFT dev-utils/nsis
+      run: python -X utf8 -u "$env:CRAFT" dev-utils/nsis
 
     - name: Install dependencies
-      run: python $CRAFT --install-deps quassel/quassel
+      run: python -X utf8 -u "$env:CRAFT" --install-deps quassel/quassel
+
+    - name: Setup ccache
+      uses: hendrikmuhs/ccache-action@v1.2
+      with:
+        key: ${{ github.job }}-windows-2025
+        install: binary
+
+    - name: Expose ccache to Craft
+      run: Copy-Item (Get-Command ccache).Source C:\CraftMaster\windows-cl-msvc2026-x86_64\dev-utils\bin\ccache.exe
 
     - name: Build
-      run: python $CRAFT --no-cache --src-dir $WORKSPACE quassel/quassel
+      run: python -X utf8 -u "$env:CRAFT" --no-cache quassel/quassel
 
     - name: Run tests
-      run: python $CRAFT --no-cache --src-dir $WORKSPACE --test quassel/quassel
+      run: python -X utf8 -u "$env:CRAFT" --no-cache --test quassel/quassel
 
     - name: Package
-      run: python $CRAFT --no-cache --src-dir $WORKSPACE --package quassel/quassel
+      run: python -X utf8 -u "$env:CRAFT" --no-cache --package quassel/quassel
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v7
@@ -231,7 +249,7 @@ jobs:
   post-build:
     name: Post-Build
     runs-on: ubuntu-latest
-    needs: [ build-linux, build-macos ] # Windows artifacts are optional while the Craft path stays disabled
+    needs: [ build-linux, build-macos, build-windows ]
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -258,7 +276,7 @@ jobs:
         mac_count=$(find artifacts/ -type f -name 'Quassel*.dmg' -printf '.' | wc -c)
         windows_count=$(find artifacts/ \( -type f -name 'quassel*.exe' -o -type f -name 'quassel*.7z' \) -printf '.' | wc -c)
         [[ "$mac_count" -eq 3 ]]
-        [[ "$windows_count" -eq 0 || "$windows_count" -eq 2 ]]
+        [[ "$windows_count" -eq 2 ]]
 
     - name: Create release notes
       if: startsWith(github.ref, 'refs/tags/')
