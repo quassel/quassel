@@ -119,7 +119,7 @@ public:
         PORT_SSL = 6697         ///< Default port for encrypted connections
     };
 
-    struct Server
+    struct COMMON_EXPORT Server
     {
         QString host;
         uint port{PortDefaults::PORT_SSL};
