@@ -19,13 +19,60 @@ include(BundleUtilities)
 set(BUNDLE_PATH "$ENV{DESTDIR}@BUNDLE_PATH@")
 set(DMG_PATH    "$ENV{DESTDIR}@DMG_PATH@")
 
+# Build search paths used by macdeployqt and BundleUtilities
+get_filename_component(_qt_bin_dir "@MACDEPLOYQT_EXECUTABLE@" DIRECTORY)
+get_filename_component(_qt_prefix_dir "${_qt_bin_dir}" DIRECTORY)
+set(_bundle_search_dirs
+    "${BUNDLE_PATH}/Contents/Frameworks"
+    "${_qt_prefix_dir}/lib"
+    "/opt/homebrew/lib"
+    "/usr/local/lib"
+)
+list(FILTER _bundle_search_dirs INCLUDE REGEX ".+")
+
+set(_macdeployqt_libpaths)
+foreach(_dir IN ITEMS "${_qt_prefix_dir}/lib" "/opt/homebrew/lib" "/usr/local/lib")
+    if(IS_DIRECTORY "${_dir}")
+        list(APPEND _macdeployqt_libpaths "-libpath=${_dir}")
+    endif()
+endforeach()
+
+# macdeployqt only searches LC_RPATH entries (not -libpath) when resolving @rpath
+# dependencies in transitive Homebrew libraries such as libbrotlidec -> @rpath/libbrotlicommon.
+# Temporarily add existing Homebrew library directories as rpaths on the main executable
+# while running macdeployqt, then remove them afterwards.
+file(GLOB _bundle_executables LIST_DIRECTORIES FALSE "${BUNDLE_PATH}/Contents/MacOS/*")
+list(GET _bundle_executables 0 _bundle_main_executable)
+execute_process(
+    COMMAND otool -l "${_bundle_main_executable}"
+    OUTPUT_VARIABLE _otool_output
+)
+set(_added_rpaths)
+foreach(_dir IN ITEMS "/opt/homebrew/lib" "/usr/local/lib")
+    if(IS_DIRECTORY "${_dir}" AND NOT _otool_output MATCHES "path ${_dir} ")
+        execute_process(
+            COMMAND install_name_tool -add_rpath "${_dir}" "${_bundle_main_executable}"
+            RESULT_VARIABLE _rpath_res
+        )
+        if(_rpath_res EQUAL 0)
+            list(APPEND _added_rpaths "${_dir}")
+        endif()
+    endif()
+endforeach()
+
 # First, use Qt's official tool, macdeployqt, for deploying the needed Qt Frameworks into the bundle
 message(STATUS "Deploying Qt Frameworks in bundle \"${BUNDLE_PATH}\"")
 execute_process(
     # Don't deploy plugins - we've already installed the selection relevant for our target!
-    COMMAND @MACDEPLOYQT_EXECUTABLE@ "${BUNDLE_PATH}" -verbose=1 -no-plugins
+    # Skip signing here since fixup_bundle modifies load commands and we ad-hoc sign afterwards.
+    COMMAND @MACDEPLOYQT_EXECUTABLE@ "${BUNDLE_PATH}" -verbose=1 -no-plugins -no-codesign ${_macdeployqt_libpaths}
     RESULT_VARIABLE result
 )
+foreach(_dir IN LISTS _added_rpaths)
+    execute_process(
+        COMMAND install_name_tool -delete_rpath "${_dir}" "${_bundle_main_executable}"
+    )
+endforeach()
 if(NOT result EQUAL 0)
     message(FATAL_ERROR "Deploying Qt Frameworks failed.")
 endif()
@@ -50,16 +97,43 @@ endif()
 
 # Now fixup the whole thing using CMake's own tooling, which (unlike macdeployqt) will take care of any additional internal executables
 message(STATUS "Fixing up bundle...")
-get_filename_component(_qt_bin_dir "@MACDEPLOYQT_EXECUTABLE@" DIRECTORY)
-get_filename_component(_qt_prefix_dir "${_qt_bin_dir}" DIRECTORY)
-set(_bundle_search_dirs
-    "${BUNDLE_PATH}/Contents/Frameworks"
-    "${_qt_prefix_dir}/lib"
-    "/opt/homebrew/lib"
-    "/usr/local/lib"
-)
-list(FILTER _bundle_search_dirs INCLUDE REGEX ".+")
 fixup_bundle("${BUNDLE_PATH}" "" "${_bundle_search_dirs}")
+
+# Re-sign ad-hoc from the inside out, since install_name_tool invalidates existing
+# signatures on Apple Silicon. Avoid --deep because QtWebEngineProcess.app contains
+# a symlink back to the outer Frameworks directory.
+message(STATUS "Re-signing bundle ad-hoc...")
+function(_codesign_item item)
+    execute_process(
+        COMMAND codesign --force --sign - "${item}"
+        RESULT_VARIABLE result
+    )
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "Ad-hoc code signing failed for \"${item}\".")
+    endif()
+endfunction()
+
+file(GLOB_RECURSE _bundle_dylibs LIST_DIRECTORIES FALSE "${BUNDLE_PATH}/Contents/*.dylib")
+foreach(_dylib IN LISTS _bundle_dylibs)
+    if(NOT IS_SYMLINK "${_dylib}")
+        _codesign_item("${_dylib}")
+    endif()
+endforeach()
+
+if(nested_bundles)
+    foreach(nested_bundle IN LISTS nested_bundles)
+        _codesign_item("${nested_bundle}")
+    endforeach()
+endif()
+
+file(GLOB _bundle_frameworks LIST_DIRECTORIES TRUE "${BUNDLE_PATH}/Contents/Frameworks/*.framework")
+foreach(_framework IN LISTS _bundle_frameworks)
+    if(IS_DIRECTORY "${_framework}" AND NOT IS_SYMLINK "${_framework}")
+        _codesign_item("${_framework}")
+    endif()
+endforeach()
+
+_codesign_item("${BUNDLE_PATH}")
 
 # Create the DMG image
 message(STATUS "Creating DMG image...")
