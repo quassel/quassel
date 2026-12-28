@@ -24,6 +24,7 @@
 #include <QCheckBox>
 #include <QHBoxLayout>
 
+#import <Foundation/NSString.h>
 #import <Foundation/NSUserNotification.h>
 
 namespace {
@@ -73,7 +74,7 @@ void OSXNotificationBackend::notify(const Notification &notification)
     [summary release];
 }
 
-void OSXNotificationBackend::close(uint notificationId)
+void OSXNotificationBackend::close(uint /*notificationId*/)
 {
 }
 

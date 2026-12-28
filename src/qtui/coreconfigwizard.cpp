@@ -143,7 +143,7 @@ CoreConfigWizard::CoreConfigWizard(CoreConnection* connection, const QVariantLis
 
     setStartId(IntroPage);
 
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
     setWizardStyle(ModernStyle);
 #endif
 

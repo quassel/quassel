@@ -33,7 +33,7 @@
 #include <QToolButton>
 
 // This defines the unicode symbols for special keys (kCommandUnicode and friends)
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 #    include <Carbon/Carbon.h>
 #endif
 
@@ -252,7 +252,7 @@ void KeySequenceWidget::updateShortcutDisplay()
 
     if (_isRecording) {
         if (_modifierKeys) {
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
             if (_modifierKeys & Qt::META)
                 s += QChar(static_cast<char16_t>(kControlUnicode));
             if (_modifierKeys & Qt::ALT)

@@ -74,7 +74,7 @@ TaskbarNotificationBackend::ConfigWidget::ConfigWidget(QWidget* parent)
     : SettingsPage("Internal", "TaskbarNotification", parent)
 {
     auto* layout = new QHBoxLayout(this);
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     layout->addWidget(enabledBox = new QCheckBox(tr("Activate dock entry, timeout:"), this));
 #else
     layout->addWidget(enabledBox = new QCheckBox(tr("Mark taskbar entry, timeout:"), this));

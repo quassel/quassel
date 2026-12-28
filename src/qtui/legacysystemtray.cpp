@@ -30,7 +30,7 @@ LegacySystemTray::LegacySystemTray(QWidget* parent)
     : SystemTray(parent)
     , _trayIcon{new QSystemTrayIcon(associatedWidget())}
 {
-#    ifndef Q_OS_MAC
+#    ifndef Q_OS_MACOS
     connect(_trayIcon, &QSystemTrayIcon::activated, this, &LegacySystemTray::onActivated);
 #    endif
     connect(_trayIcon, &QSystemTrayIcon::messageClicked, this, &LegacySystemTray::onMessageClicked);
@@ -80,7 +80,7 @@ void LegacySystemTray::updateIcon()
 
 void LegacySystemTray::updateToolTip()
 {
-#    if defined Q_OS_MAC || defined Q_OS_WIN
+#    if defined Q_OS_MACOS || defined Q_OS_WIN
     QString tooltip = QString("%1").arg(toolTipTitle());
     if (!toolTipSubTitle().isEmpty())
         tooltip += QString("\n%1").arg(toolTipSubTitle());
