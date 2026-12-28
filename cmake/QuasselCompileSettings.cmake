@@ -76,12 +76,23 @@ elseif(MSVC)
     # Various settings for the Windows API
     add_definitions(-DWIN32_LEAN_AND_MEAN -DUNICODE -D_UNICODE -D_USE_MATH_DEFINES -DNOMINMAX)
 
+    # Detect 64-bit x86_64 MSVC target for architecture-specific hardening flags
+    set(_msvc_is_x64 FALSE)
+    if (CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "ARM|arm|aarch")
+        set(_msvc_is_x64 TRUE)
+    endif()
+
     # Compile options
     add_compile_options(
         /EHsc
+        /GS
         /utf-8
         "$<$<BOOL:${FATAL_WARNINGS}>:/WX>"
+        "$<$<NOT:$<CONFIG:Debug>>:/guard:cf>"
     )
+    if (_msvc_is_x64)
+        add_compile_options("$<$<NOT:$<CONFIG:Debug>>:/guard:ehcont>")
+    endif()
 
     # Increase warning level on MSVC
     # CMake puts /W3 in CMAKE_CXX_FLAGS which will be appended later, so we need to replace
@@ -104,6 +115,34 @@ elseif(MSVC)
     set(CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO "/NODEFAULTLIB:libcmt /DEFAULTLIB:msvcrt ${CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO}")
     set(CMAKE_EXE_LINKER_FLAGS_MINSIZEREL "/NODEFAULTLIB:libcmt /DEFAULTLIB:msvcrt ${CMAKE_EXE_LINKER_FLAGS_MINSIZEREL}")
     set(CMAKE_EXE_LINKER_FLAGS_DEBUG "/NODEFAULTLIB:libcmtd /DEFAULTLIB:msvcrtd ${CMAKE_EXE_LINKER_FLAGS_DEBUG}")
+
+    # Binary hardening linker flags (ASLR, DEP, CFG, and x64 EH continuation)
+    add_link_options(
+        /DYNAMICBASE
+        /NXCOMPAT
+        "$<$<NOT:$<CONFIG:Debug>>:/GUARD:CF>"
+        "$<$<NOT:$<CONFIG:Debug>>:/INCREMENTAL:NO>"
+    )
+    if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+        add_link_options(/HIGHENTROPYVA)
+    endif()
+    if (_msvc_is_x64)
+        add_link_options("$<$<NOT:$<CONFIG:Debug>>:/GUARD:EHCONT>")
+        # Mark shared/module libraries as CET Shadow Stack compatible (quasselcore
+        # also opts in; GUI executables using QtWebEngine opt out to avoid
+        # Chromium/V8 or injected-DLL CET incompatibilities).
+        foreach(_cfg IN ITEMS RELEASE RELWITHDEBINFO MINSIZEREL)
+            set(CMAKE_SHARED_LINKER_FLAGS_${_cfg} "/CETCOMPAT ${CMAKE_SHARED_LINKER_FLAGS_${_cfg}}")
+            set(CMAKE_MODULE_LINKER_FLAGS_${_cfg} "/CETCOMPAT ${CMAKE_MODULE_LINKER_FLAGS_${_cfg}}")
+        endforeach()
+    endif()
+
+    # CMake defaults RelWithDebInfo to /INCREMENTAL, which conflicts with /GUARD:CF (LNK4075)
+    foreach(_type IN ITEMS EXE SHARED MODULE)
+        string(REGEX REPLACE "/INCREMENTAL(:YES)?([ \t]|$)" "/INCREMENTAL:NO\\2"
+            CMAKE_${_type}_LINKER_FLAGS_RELWITHDEBINFO
+            "${CMAKE_${_type}_LINKER_FLAGS_RELWITHDEBINFO}")
+    endforeach()
 
 else()
     # For other compilers, we rely on default settings (unless someone provides a good set of options; patches welcome!)

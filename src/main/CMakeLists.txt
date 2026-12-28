@@ -26,6 +26,9 @@ endif()
 # Build the executables
 if (WANT_CORE)
     quassel_add_executable(quasselcore COMPONENT Core SOURCES main.cpp ${WIN_RC} LIBRARIES ${QUASSEL_QT_CORE_TARGET} Quassel::Core)
+    if (MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "ARM|arm|aarch")
+        target_link_options(quasselcore PRIVATE "$<$<NOT:$<CONFIG:Debug>>:/CETCOMPAT>")
+    endif()
 endif()
 
 if (WANT_QTCLIENT)
