@@ -37,6 +37,8 @@ class KeyEvent;
 class CoreSessionEventProcessor : public BasicHandler
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("ctcpevent.h")
+    Q_MOC_INCLUDE("ircevent.h")
 
 public:
     explicit CoreSessionEventProcessor(CoreSession* session);

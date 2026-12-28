@@ -71,6 +71,7 @@ struct NetworkInfo;
 class CLIENT_EXPORT Client : public QObject, public Singleton<Client>
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("identity.h")
 
 public:
     enum ClientMode

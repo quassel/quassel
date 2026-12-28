@@ -31,6 +31,7 @@ class NetworkDataEvent;
 class IrcParser : public QObject
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("event.h")
 
 public:
     explicit IrcParser(CoreSession* session);

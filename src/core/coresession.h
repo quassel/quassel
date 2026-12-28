@@ -63,6 +63,7 @@ struct NetworkInfo;
 class CoreSession : public QObject
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("remotepeer.h")
 
 public:
     CoreSession(UserId, bool restoreState, bool strictIdentEnabled, QObject* parent = nullptr);

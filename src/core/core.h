@@ -59,6 +59,7 @@ class AbstractSqlMigrationWriter;
 class CORE_EXPORT Core : public QObject, public Singleton<Core>
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("remotepeer.h")
 
 public:
     Core();

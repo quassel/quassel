@@ -35,6 +35,7 @@ class MessageEvent;
 class EventStringifier : public BasicHandler
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("ctcpevent.h")
 
 public:
     explicit EventStringifier(CoreSession* parent);
