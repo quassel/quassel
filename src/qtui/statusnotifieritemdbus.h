@@ -199,6 +199,11 @@ public slots:
      */
     void Scroll(int delta, const QString& orientation);
 
+    /**
+     * Provide an XDG activation token for Wayland window activation
+     */
+    void ProvideXdgActivationToken(const QString& token);
+
 signals:
     /**
      * Inform the systemtray that the own main icon has been changed,
