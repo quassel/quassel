@@ -108,9 +108,10 @@ function(_codesign_item item)
     execute_process(
         COMMAND codesign --force --sign - "${item}"
         RESULT_VARIABLE result
+        ERROR_VARIABLE _codesign_err
     )
     if(NOT result EQUAL 0)
-        message(FATAL_ERROR "Ad-hoc code signing failed for \"${item}\".")
+        message(FATAL_ERROR "Ad-hoc code signing failed for \"${item}\":\n${_codesign_err}")
     endif()
 endfunction()
 
