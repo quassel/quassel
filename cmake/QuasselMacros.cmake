@@ -216,6 +216,28 @@ function(quassel_add_executable _target)
             endif()
         endforeach()
 
+        # Deploy QCA's OpenSSL crypto plugin when this bundle links QCA
+        if(QUASSEL_HAVE_QCA AND "${QUASSEL_QCA_TARGET}" IN_LIST link_deps)
+            get_filename_component(_qca_prefix "${Qca-qt6_DIR}/../../.." ABSOLUTE)
+            find_file(_qca_ossl_plugin
+                NAMES libqca-ossl.dylib libqca-ossl.so
+                PATHS
+                    "${_qca_prefix}/lib/qt/plugins/crypto"
+                    "${_qca_prefix}/lib/qca-qt6/crypto"
+                    "${_qca_prefix}/share/qt/plugins/crypto"
+                NO_DEFAULT_PATH
+            )
+            if(_qca_ossl_plugin)
+                install(
+                    FILES "${_qca_ossl_plugin}"
+                    DESTINATION ${BUNDLE_PATH}/Contents/PlugIns/crypto
+                    COMPONENT ${ARG_COMPONENT}
+                )
+            else()
+                message(WARNING "Could not locate QCA OpenSSL plugin (libqca-ossl) for macOS bundle deployment")
+            endif()
+        endif()
+
         # Generate iconset and deploy it as well as a qt.conf enabling plugins
         add_dependencies(${_target} MacOsIcons)
         install(
