@@ -106,6 +106,10 @@ jobs:
         # Keep macOS CI pinned to the currently validated runner image instead of
         # following `latest`, which can change the Xcode/SDK combination underneath us.
         osversion: [15]
+    env:
+      BREW_FORMULAE: boost ccache qtbase qt5compat qtmultimedia qtsvg qttools qtimageformats qtwebengine
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
 
     steps:
     - name: Select Xcode version
@@ -125,6 +129,22 @@ jobs:
       if: startsWith(github.ref, 'refs/tags/')
       run: git fetch -f origin $GITHUB_REF:$GITHUB_REF
 
+    - name: Compute Homebrew cache key
+      id: brew-cache
+      run: |
+        echo "dir=$(brew --cache)" >> "$GITHUB_OUTPUT"
+        hash=$(brew info --json=v2 $BREW_FORMULAE \
+          | jq -c '[.formulae[] | {name, version: .versions.stable, revision}]' \
+          | shasum -a 256 \
+          | awk '{print $1}')
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Homebrew downloads
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.brew-cache.outputs.dir }}
+        key: ${{ runner.os }}-${{ matrix.osversion }}-brew-${{ steps.brew-cache.outputs.hash }}
+
     - name: Install dependencies
       # Skip "brew update" as it can trigger 50+ minutes of updating.
       # GitHub Actions intentionally disables the default auto-update on their
@@ -137,7 +157,9 @@ jobs:
       # If Homebrew begins failing in the future due to out-of-date versions,
       # it can be re-enabled here as follows...
       # run: brew update && [below command]
-      run: brew install boost ccache ninja qt qtwebengine
+      run: |
+        brew install $BREW_FORMULAE
+        command -v ninja >/dev/null || brew install ninja
 
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@v1.2
@@ -152,13 +174,13 @@ jobs:
                           -DWANT_CORE=ON \
                           -DWANT_QTCLIENT=ON \
                           -DWANT_MONO=ON \
-                          -DCMAKE_PREFIX_PATH="$(brew --prefix qt);$(brew --prefix qtwebengine)" \
+                          -DCMAKE_PREFIX_PATH="$(brew --prefix)" \
                           -DCMAKE_INSTALL_PREFIX=$GITHUB_WORKSPACE/bundles \
                           -DCMAKE_BUILD_TYPE=Release \
                           -DBUILD_TESTING=ON \
                           -DFATAL_WARNINGS=OFF \
                           -DENABLE_SHARED=OFF \
-                          -DBUNDLE=ON \
+                          -DBUNDLE=ON
 
 
     - name: Build
