@@ -253,6 +253,22 @@ function(quassel_add_executable _target)
         endif()
         find_program(MACDEPLOYQT_EXECUTABLE macdeployqt HINTS ${qt_bin_dir} REQUIRED)
 
+        # Collect additional library directories (e.g. keg-only Homebrew prefixes)
+        # so macdeployqt and fixup_bundle can resolve linked libraries outside /opt/homebrew/lib.
+        set(BUNDLE_EXTRA_LIB_DIRS)
+        foreach(_prefix IN LISTS CMAKE_PREFIX_PATH)
+            if(IS_DIRECTORY "${_prefix}/lib")
+                list(APPEND BUNDLE_EXTRA_LIB_DIRS "${_prefix}/lib")
+            endif()
+        endforeach()
+        if(Ldap_LIBRARY)
+            get_filename_component(_ldap_lib_dir "${Ldap_LIBRARY}" DIRECTORY)
+            if(IS_DIRECTORY "${_ldap_lib_dir}")
+                list(APPEND BUNDLE_EXTRA_LIB_DIRS "${_ldap_lib_dir}")
+            endif()
+        endif()
+        list(REMOVE_DUPLICATES BUNDLE_EXTRA_LIB_DIRS)
+
         # Generate and invoke post-install script, finalizing the bundle and creating a DMG image
         #set(BUNDLE_PATH $ENV{DESTDIR}/${BUNDLE_PATH})
         configure_file(${CMAKE_SOURCE_DIR}/cmake/FinalizeBundle.cmake.in ${CMAKE_BINARY_DIR}/FinalizeBundle_${ARG_COMPONENT}.cmake @ONLY)
