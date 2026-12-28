@@ -22,16 +22,17 @@ set(DMG_PATH    "$ENV{DESTDIR}@DMG_PATH@")
 # Build search paths used by macdeployqt and BundleUtilities
 get_filename_component(_qt_bin_dir "@MACDEPLOYQT_EXECUTABLE@" DIRECTORY)
 get_filename_component(_qt_prefix_dir "${_qt_bin_dir}" DIRECTORY)
-set(_bundle_search_dirs
-    "${BUNDLE_PATH}/Contents/Frameworks"
-    "${_qt_prefix_dir}/lib"
-    "/opt/homebrew/lib"
-    "/usr/local/lib"
-)
-list(FILTER _bundle_search_dirs INCLUDE REGEX ".+")
+set(_bundle_lib_dirs "@BUNDLE_EXTRA_LIB_DIRS@")
+list(PREPEND _bundle_lib_dirs "${_qt_prefix_dir}/lib")
+list(APPEND _bundle_lib_dirs "/opt/homebrew/lib" "/usr/local/lib")
+list(FILTER _bundle_lib_dirs INCLUDE REGEX ".+")
+list(REMOVE_DUPLICATES _bundle_lib_dirs)
+
+set(_bundle_search_dirs ${_bundle_lib_dirs})
+list(PREPEND _bundle_search_dirs "${BUNDLE_PATH}/Contents/Frameworks")
 
 set(_macdeployqt_libpaths)
-foreach(_dir IN ITEMS "${_qt_prefix_dir}/lib" "/opt/homebrew/lib" "/usr/local/lib")
+foreach(_dir IN LISTS _bundle_lib_dirs)
     if(IS_DIRECTORY "${_dir}")
         list(APPEND _macdeployqt_libpaths "-libpath=${_dir}")
     endif()
@@ -48,7 +49,7 @@ execute_process(
     OUTPUT_VARIABLE _otool_output
 )
 set(_added_rpaths)
-foreach(_dir IN ITEMS "/opt/homebrew/lib" "/usr/local/lib")
+foreach(_dir IN LISTS _bundle_lib_dirs)
     if(IS_DIRECTORY "${_dir}" AND NOT _otool_output MATCHES "path ${_dir} ")
         execute_process(
             COMMAND install_name_tool -add_rpath "${_dir}" "${_bundle_main_executable}"
