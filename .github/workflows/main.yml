@@ -104,7 +104,7 @@ jobs:
       matrix:
         # Keep macOS CI pinned to the currently validated runner image instead of
         # following `latest`, which can change the Xcode/SDK combination underneath us.
-        osversion: [14]
+        osversion: [15]
 
     steps:
     - name: Select Xcode version
@@ -112,7 +112,7 @@ jobs:
       with:
         # Newer Xcode versions may not officially be supported by Qt
         # Check https://doc.qt.io/qt-6/macos.html
-        xcode-version: '15.x'
+        xcode-version: '16.x'
 
     - name: Check out source code
       uses: actions/checkout@v4
@@ -136,7 +136,7 @@ jobs:
       # If Homebrew begins failing in the future due to out-of-date versions,
       # it can be re-enabled here as follows...
       # run: brew update && [below command]
-      run: brew install boost ccache qt qtwebengine
+      run: brew install boost ccache ninja qt qtwebengine
 
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@v1.2
