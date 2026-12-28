@@ -150,7 +150,9 @@ Label:
     // EnterCriticalSection(&DbgHelpLock);
 
     QFile logFile(filename);
-    logFile.open(QIODevice::Append);
+    if (!logFile.open(QIODevice::Append)) {
+        return;
+    }
     QTextStream logStream(&logFile);
 
     HANDLE hProcess = GetCurrentProcess();
