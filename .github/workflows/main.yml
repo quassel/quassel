@@ -59,7 +59,7 @@ jobs:
 
     steps:
     - name: Check out source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: recursive
 
@@ -115,7 +115,7 @@ jobs:
         xcode-version: '16.x'
 
     - name: Check out source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0  # so git-describe works
         submodules: recursive
@@ -170,7 +170,7 @@ jobs:
       run: cd build && ninja install
 
     - name: Upload artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: macOS-${{ matrix.osversion }}
         path: ${{ github.workspace }}/bundles/*.dmg
@@ -187,7 +187,7 @@ jobs:
 
     steps:
     - name: Check out source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0  # so git-describe works
         submodules: recursive
@@ -221,7 +221,7 @@ jobs:
       run: python $CRAFT --no-cache --src-dir $WORKSPACE --package quassel/quassel
 
     - name: Upload artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: Windows
         path: ${{ github.workspace }}/packages/*
@@ -236,7 +236,7 @@ jobs:
 
     steps:
     - name: Check out source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: recursive
 
@@ -245,7 +245,7 @@ jobs:
       run: git fetch -f origin $GITHUB_REF:$GITHUB_REF
 
     - name: Download artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         path: artifacts
 
