@@ -283,7 +283,11 @@ function(quassel_add_resource _name)
     # That way, changes to the glob result are always taken into account.
     add_custom_target(${qrc_target} VERBATIM
         COMMENT "Generating ${qrc_file}"
-        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/cmake/GenerateQrc.cmake "${qrc_filepath}" "${ARG_PREFIX}" "${ARG_PATTERNS}"
+        COMMAND ${CMAKE_COMMAND}
+                "-DQRC_FILE=${qrc_filepath}"
+                "-DPREFIX=${ARG_PREFIX}"
+                "-DPATTERNS=${ARG_PATTERNS}"
+                -P "${CMAKE_SOURCE_DIR}/cmake/GenerateQrc.cmake"
         DEPENDS ${ARG_DEPENDS}
         BYPRODUCTS ${qrc_filepath}
         WORKING_DIRECTORY ${basedir}
