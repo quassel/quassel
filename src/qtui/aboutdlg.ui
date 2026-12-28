@@ -167,6 +167,26 @@ p, li { white-space: pre-wrap; }
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="translatorsTab">
+      <attribute name="title">
+       <string>Trans&amp;lators</string>
+      </attribute>
+      <layout class="QVBoxLayout">
+       <item>
+        <widget class="QTextBrowser" name="translatorTextBrowser">
+         <property name="styleSheet">
+          <string notr="true">QTextBrowser { background:transparent;}</string>
+         </property>
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="openExternalLinks">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
      <widget class="QWidget" name="tab">
       <attribute name="title">
        <string>&amp;Thanks To</string>
@@ -206,6 +226,7 @@ p, li { white-space: pre-wrap; }
   <tabstop>aboutTextBrowser</tabstop>
   <tabstop>authorTextBrowser</tabstop>
   <tabstop>contributorTextBrowser</tabstop>
+  <tabstop>translatorTextBrowser</tabstop>
   <tabstop>thanksToTextBrowser</tabstop>
   <tabstop>buttonBox</tabstop>
  </tabstops>

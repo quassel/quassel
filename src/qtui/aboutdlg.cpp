@@ -21,7 +21,9 @@
 #include "aboutdlg.h"
 
 #include <QDateTime>
+#include <QMap>
 #include <QPixmap>
+#include <QStringList>
 
 #include "aboutdata.h"
 #include "icon.h"
@@ -55,6 +57,7 @@ AboutDlg::AboutDlg(QWidget* parent)
     ui.aboutTextBrowser->setHtml(about());
     ui.authorTextBrowser->setHtml(authors());
     ui.contributorTextBrowser->setHtml(contributors());
+    ui.translatorTextBrowser->setHtml(translators());
     ui.thanksToTextBrowser->setHtml(thanksTo());
 
     setWindowIcon(icon::get("quassel"));
@@ -102,6 +105,28 @@ QString AboutDlg::contributors() const
     }
     res.append("</dl>"
                + tr("...and anybody else finding and reporting bugs, giving feedback, helping others and being part of the community!"));
+    return res;
+}
+
+QString AboutDlg::translators() const
+{
+    QMap<QString, QStringList> byLanguage;
+    for (const auto& person : _aboutData->translators()) {
+        const QString lang = AboutData::languageName(person.translatedLocale());
+        byLanguage[lang].append(person.prettyName().toHtmlEscaped());
+    }
+
+    if (byLanguage.isEmpty()) {
+        return tr("Quassel IRC is translated by volunteers on <a href=\"https://app.transifex.com/quassel/quassel/\">Transifex</a>.");
+    }
+
+    QString res{tr("Quassel IRC has been translated by the following contributors (grouped by language):") + "<br><dl>"};
+    for (auto it = byLanguage.constBegin(); it != byLanguage.constEnd(); ++it) {
+        res.append("<dt><b>" + it.key().toHtmlEscaped() + "</b></dt><dd>" + it.value().join(QStringLiteral(", ")) + "<br></dd>");
+    }
+    res.append("</dl>"
+               + tr("Want to help translate Quassel IRC into your language? Join us on "
+                    "<a href=\"https://app.transifex.com/quassel/quassel/\">Transifex</a>!"));
     return res;
 }
 

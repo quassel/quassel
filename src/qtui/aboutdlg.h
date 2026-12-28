@@ -40,6 +40,7 @@ private:
     QString about() const;
     QString authors() const;
     QString contributors() const;
+    QString translators() const;
     QString thanksTo() const;
 
     AboutData* _aboutData;
