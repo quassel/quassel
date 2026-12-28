@@ -1887,7 +1887,12 @@ std::vector<Message> PostgreSqlStorage::requestMsgsFiltered(
         query.bindValue(":first", first.toQint64());
     }
     query.bindValue(":buffer", bufferId.toInt());
-    query.bindValue(":limit", limit);
+    if (limit >= 0) {
+        query.bindValue(":limit", limit);
+    }
+    else {
+        query.bindValue(":limit", QVariant(QMetaType::fromType<int>()));
+    }
     int typeRaw = type;
     query.bindValue(":type", typeRaw);
     int flagsRaw = flags;
@@ -2033,7 +2038,7 @@ std::vector<Message> PostgreSqlStorage::requestAllMsgs(UserId user, MsgId first,
     }
 
     QDateTime timestamp;
-    for (int i = 0; i < limit && query.next(); i++) {
+    for (int i = 0; (limit < 0 || i < limit) && query.next(); i++) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
         timestamp = query.value(2).toDateTime();
@@ -2097,7 +2102,7 @@ std::vector<Message> PostgreSqlStorage::requestAllMsgsFiltered(
     }
 
     QDateTime timestamp;
-    for (int i = 0; i < limit && query.next(); i++) {
+    for (int i = 0; (limit < 0 || i < limit) && query.next(); i++) {
         // PostgreSQL returns date/time in ISO 8601 format, no 64-bit handling needed
         // See https://www.postgresql.org/docs/current/static/datatype-datetime.html#DATATYPE-DATETIME-OUTPUT
         timestamp = query.value(2).toDateTime();
