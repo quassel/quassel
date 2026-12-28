@@ -9,8 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: update-translations-submodule
@@ -27,7 +26,7 @@ jobs:
         with:
           ref: master
           submodules: true
-          token: ${{ secrets.QUASSEL_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Update po submodule to latest master
         id: update
@@ -53,6 +52,14 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Create GitHub App token
+        id: app-token
+        if: steps.update.outputs.changed == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.TRANSLATION_BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TRANSLATION_BOT_APP_PRIVATE_KEY }}
+
       - name: Commit and push submodule update branch
         if: steps.update.outputs.changed == 'true'
         run: |
@@ -71,8 +78,11 @@ jobs:
           } > /tmp/commit_msg.txt
 
           git commit -F /tmp/commit_msg.txt
-          git push --force origin "HEAD:${branch}"
+          auth=$(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
+            push --force origin "HEAD:${branch}"
         env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
           OLD_SHA: ${{ steps.update.outputs.old_sha }}
           NEW_SHA: ${{ steps.update.outputs.new_sha }}
           SUMMARY: ${{ steps.update.outputs.summary }}
@@ -80,7 +90,7 @@ jobs:
       - name: Create or update Pull Request
         if: steps.update.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.QUASSEL_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           OLD_SHA: ${{ steps.update.outputs.old_sha }}
           NEW_SHA: ${{ steps.update.outputs.new_sha }}
           SUMMARY: ${{ steps.update.outputs.summary }}
