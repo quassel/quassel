@@ -32,6 +32,7 @@ class ClientBufferViewConfig;
 class CLIENT_EXPORT BufferViewOverlay : public QObject
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("bufferviewconfig.h")
 
 public:
     BufferViewOverlay(QObject* parent = nullptr);

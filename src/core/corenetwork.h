@@ -46,6 +46,7 @@ class Event;
 class CoreNetwork : public Network
 {
     Q_OBJECT
+    Q_MOC_INCLUDE("event.h")
 
 public:
     CoreNetwork(const NetworkId& networkid, CoreSession* session);
