@@ -82,7 +82,7 @@ Identity::Identity(const Identity& other, QObject* parent)
 #    ifdef UNICODE
 QString tcharToQString(TCHAR* tchar)
 {
-    return QString::fromUtf16(reinterpret_cast<ushort*>(tchar));
+    return QString::fromWCharArray(tchar);
 }
 
 #    else
