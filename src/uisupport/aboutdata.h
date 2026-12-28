@@ -50,6 +50,17 @@ public:
     AboutPerson(QString name, QString nick, QString task, QString emailAddress = QString(), QLocale::Language translatedLanguage = QLocale::C);
 
     /**
+     * Constructor for a translator credited for a specific locale code.
+     *
+     * @param[in] name The person's name
+     * @param[in] nick The person's nickname, if applicable
+     * @param[in] task Description of the translation contribution
+     * @param[in] emailAddress The person's email address, if applicable
+     * @param[in] translatedLocale The locale code (e.g. "de", "pt_BR")
+     */
+    AboutPerson(QString name, QString nick, QString task, QString emailAddress, QString translatedLocale);
+
+    /**
      * Gets the person's name.
      *
      * @returns The person's name
@@ -85,6 +96,13 @@ public:
     QLocale::Language translatedLanguage() const;
 
     /**
+     * Gets the locale code this person helped translate (e.g. "de", "pt_BR").
+     *
+     * @returns The locale code, or an empty string if not set
+     */
+    QString translatedLocale() const;
+
+    /**
      * Gets the person's formatted name and nick.
      *
      * @returns The person's name and nick formatted for combined output
@@ -97,6 +115,7 @@ private:
     QString _task;                ///< The person's task
     QString _emailAddress;        ///< The person's email address
     QLocale::Language _language;  ///< The language the person helps translate
+    QString _translatedLocale;    ///< The locale code the person helps translate
 };
 
 /**
@@ -158,6 +177,22 @@ public:
     AboutData& addCredits(std::initializer_list<AboutPerson> credits);
 
     /**
+     * Adds a translator.
+     *
+     * @param[in] translator The translator to add
+     * @returns A reference to this AboutData instance
+     */
+    AboutData& addTranslator(const AboutPerson& translator);
+
+    /**
+     * Adds a list of translators.
+     *
+     * @param[in] translators A list of translators to add
+     * @returns A reference to this AboutData instance
+     */
+    AboutData& addTranslators(std::initializer_list<AboutPerson> translators);
+
+    /**
      * Gets the list of authors stored in this AboutData instance.
      *
      * @returns A list of authors
@@ -170,6 +205,21 @@ public:
      * @returns A list of contributors
      */
     QList<AboutPerson> credits() const;
+
+    /**
+     * Gets the list of translators stored in this AboutData instance.
+     *
+     * @returns A list of translators
+     */
+    QList<AboutPerson> translators() const;
+
+    /**
+     * Formats a locale code (e.g. "de", "pt_BR") into a displayable language name.
+     *
+     * @param[in] localeCode The locale code
+     * @returns A human-readable language name (with territory when region-qualified)
+     */
+    static QString languageName(const QString& localeCode);
 
 #ifdef HAVE_KF6
     /**
@@ -191,6 +241,7 @@ public:
     static void setQuasselPersons(AboutData* aboutData);
 
 private:
-    QList<AboutPerson> _authors;  ///< The list of authors
-    QList<AboutPerson> _credits;  ///< The list of other contributors
+    QList<AboutPerson> _authors;      ///< The list of authors
+    QList<AboutPerson> _credits;      ///< The list of other contributors
+    QList<AboutPerson> _translators;  ///< The list of translators
 };
