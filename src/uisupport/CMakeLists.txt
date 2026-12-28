@@ -38,6 +38,27 @@ target_sources(${TARGET} PRIVATE
     abstractnotificationbackend.h
 )
 
+# Generate translator credits header from the po/ submodule at build time
+set(TRANSLATORS_JSON_SRC "${CMAKE_SOURCE_DIR}/po/translators.json")
+set(TRANSLATORS_GEN_HEADER "${CMAKE_CURRENT_BINARY_DIR}/translators_gen.h")
+if (EXISTS "${TRANSLATORS_JSON_SRC}")
+    set(TRANSLATORS_DEPS "${TRANSLATORS_JSON_SRC}")
+else()
+    set(TRANSLATORS_DEPS "")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/po")
+add_custom_command(
+    OUTPUT "${TRANSLATORS_GEN_HEADER}"
+    COMMAND ${CMAKE_COMMAND}
+        -DINPUT=${TRANSLATORS_JSON_SRC}
+        -DOUTPUT=${TRANSLATORS_GEN_HEADER}
+        -P "${CMAKE_SOURCE_DIR}/cmake/GenerateTranslators.cmake"
+    DEPENDS "${CMAKE_SOURCE_DIR}/cmake/GenerateTranslators.cmake" ${TRANSLATORS_DEPS}
+    COMMENT "Generating translator credits header"
+    VERBATIM
+)
+target_sources(${TARGET} PRIVATE "${TRANSLATORS_GEN_HEADER}")
+
 target_link_libraries(${TARGET}
     PUBLIC
         ${QUASSEL_QT_CORE_TARGET}
