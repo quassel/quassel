@@ -24,6 +24,7 @@
 #include <vector>
 
 #include <QByteArray>
+#include <QSettings>
 #include <QTemporaryDir>
 
 #include "client.h"
@@ -115,12 +116,17 @@ QTemporaryDir* integrationTempDir()
 
 void initializeEnvironment()
 {
-    const QByteArray tempPath = integrationTempDir()->path().toUtf8();
+    const QString tempDirPath = integrationTempDir()->path();
+    const QByteArray tempPath = tempDirPath.toUtf8();
     qputenv("HOME", tempPath);
     qputenv("XDG_CONFIG_HOME", tempPath);
     qputenv("XDG_DATA_HOME", tempPath);
     qputenv("XDG_CACHE_HOME", tempPath);
     qputenv("XDG_STATE_HOME", tempPath);
+    qputenv("APPDATA", tempPath);
+    qputenv("LOCALAPPDATA", tempPath);
+    qputenv("USERPROFILE", tempPath);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, tempDirPath);
 }
 
 }  // namespace
