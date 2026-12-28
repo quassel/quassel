@@ -235,8 +235,6 @@ if (WITH_KDE)
 
     # If KDE Frameworks are present, they're most probably providing Qt integration including icon loading
     set(EMBED_DATA OFF)
-
-    include(KDEInstallDirs)
 endif()
 
 # This needs to come after setting up KDE integration, so we can use KDE-specific paths

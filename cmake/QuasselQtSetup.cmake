@@ -40,8 +40,10 @@ set(WITH_KF FALSE)
 set(quassel_qt_components Core Core5Compat Network CoreTools)
 if (BUILD_GUI)
     list(APPEND quassel_qt_components Gui Widgets)
-
-    # find extra-cmake-modules first, to avoid CMake warnings spam
+endif()
+if (BUILD_GUI OR WITH_KDE)
+    # Find extra-cmake-modules and include KDEInstallDirs6 before find_package(Qt6),
+    # because Qt6 includes GNUInstallDirs and sets CMAKE_INSTALL_* variables.
     if (WITH_KDE)
         set(ecm_find_type "REQUIRED")
         find_package(ECM NO_MODULE REQUIRED)
@@ -59,6 +61,11 @@ if (BUILD_GUI)
 
     if (ECM_FOUND)
         list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+    endif()
+
+    if (WITH_KDE)
+        set(QT_MAJOR_VERSION 6)
+        include(KDEInstallDirs)
     endif()
 endif()
 if (BUILD_CORE)
