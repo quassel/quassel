@@ -96,9 +96,67 @@ else()
     message("Checking for nested bundles - none found")
 endif()
 
-# Now fixup the whole thing using CMake's own tooling, which (unlike macdeployqt) will take care of any additional internal executables
+# Now fixup the whole thing using CMake's own tooling, which (unlike macdeployqt) will take care of
+# any additional internal executables as well as the Qt/QCA plugins installed in Contents/PlugIns.
+file(GLOB_RECURSE _bundle_plugins LIST_DIRECTORIES FALSE "${BUNDLE_PATH}/Contents/PlugIns/*.dylib")
+list(FILTER _bundle_plugins INCLUDE REGEX ".+")
+
+set(BU_CHMOD_BUNDLE_ITEMS ON)
 message(STATUS "Fixing up bundle...")
-fixup_bundle("${BUNDLE_PATH}" "" "${_bundle_search_dirs}")
+fixup_bundle("${BUNDLE_PATH}" "${_bundle_plugins}" "${_bundle_search_dirs}")
+
+# Verify that no bundled binary, framework, or plugin still references Homebrew,
+# /usr/local, user directories, or unresolved @rpath entries.
+message(STATUS "Verifying bundle dependencies...")
+set(_bundle_verify_bins)
+file(GLOB _bundle_main_exes LIST_DIRECTORIES FALSE "${BUNDLE_PATH}/Contents/MacOS/*")
+list(APPEND _bundle_verify_bins ${_bundle_main_exes})
+file(GLOB_RECURSE _bundle_all_dylibs LIST_DIRECTORIES FALSE "${BUNDLE_PATH}/Contents/*.dylib")
+foreach(_dylib IN LISTS _bundle_all_dylibs)
+    if(NOT IS_SYMLINK "${_dylib}")
+        list(APPEND _bundle_verify_bins "${_dylib}")
+    endif()
+endforeach()
+file(GLOB _bundle_verify_fws LIST_DIRECTORIES TRUE "${BUNDLE_PATH}/Contents/Frameworks/*.framework")
+foreach(_framework IN LISTS _bundle_verify_fws)
+    if(IS_DIRECTORY "${_framework}" AND NOT IS_SYMLINK "${_framework}")
+        get_filename_component(_fw_name "${_framework}" NAME_WE)
+        if(EXISTS "${_framework}/Versions/A/${_fw_name}")
+            list(APPEND _bundle_verify_bins "${_framework}/Versions/A/${_fw_name}")
+        elseif(EXISTS "${_framework}/Versions/Current/${_fw_name}")
+            list(APPEND _bundle_verify_bins "${_framework}/Versions/Current/${_fw_name}")
+        endif()
+    endif()
+endforeach()
+if(nested_bundles)
+    foreach(nested_bundle IN LISTS nested_bundles)
+        file(GLOB _nested_exes LIST_DIRECTORIES FALSE "${nested_bundle}/Contents/MacOS/*")
+        list(APPEND _bundle_verify_bins ${_nested_exes})
+    endforeach()
+endif()
+
+set(_bad_dep_reports)
+foreach(_bin IN LISTS _bundle_verify_bins)
+    execute_process(
+        COMMAND otool -L "${_bin}"
+        OUTPUT_VARIABLE _bin_otool
+        RESULT_VARIABLE _otool_res
+    )
+    if(NOT _otool_res EQUAL 0)
+        message(FATAL_ERROR "Failed to inspect dependencies of \"${_bin}\".")
+    endif()
+    string(REPLACE "\n" ";" _otool_lines "${_bin_otool}")
+    list(REMOVE_AT _otool_lines 0) # first line is the binary path itself
+    foreach(_line IN LISTS _otool_lines)
+        if(_line MATCHES "^[ \t]+(/opt/homebrew/|/usr/local/|/Users/|@rpath/)")
+            list(APPEND _bad_dep_reports "  ${_bin} -> ${_line}")
+        endif()
+    endforeach()
+endforeach()
+if(_bad_dep_reports)
+    string(REPLACE ";" "\n" _bad_dep_text "${_bad_dep_reports}")
+    message(FATAL_ERROR "Unresolved external dependencies remain in bundle:\n${_bad_dep_text}")
+endif()
 
 # Re-sign ad-hoc from the inside out, since install_name_tool invalidates existing
 # signatures on Apple Silicon. Avoid --deep because QtWebEngineProcess.app contains
@@ -131,6 +189,18 @@ endif()
 file(GLOB _bundle_frameworks LIST_DIRECTORIES TRUE "${BUNDLE_PATH}/Contents/Frameworks/*.framework")
 foreach(_framework IN LISTS _bundle_frameworks)
     if(IS_DIRECTORY "${_framework}" AND NOT IS_SYMLINK "${_framework}")
+        # BundleUtilities copies Versions/A/<Name> and Versions/A/Resources without
+        # creating the top-level framework symlinks required by codesign.
+        get_filename_component(_fw_name "${_framework}" NAME_WE)
+        if(NOT EXISTS "${_framework}/Versions/Current" AND IS_DIRECTORY "${_framework}/Versions/A")
+            execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink "A" "${_framework}/Versions/Current")
+        endif()
+        if(NOT EXISTS "${_framework}/${_fw_name}" AND EXISTS "${_framework}/Versions/Current/${_fw_name}")
+            execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink "Versions/Current/${_fw_name}" "${_framework}/${_fw_name}")
+        endif()
+        if(NOT EXISTS "${_framework}/Resources" AND IS_DIRECTORY "${_framework}/Versions/Current/Resources")
+            execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink "Versions/Current/Resources" "${_framework}/Resources")
+        endif()
         _codesign_item("${_framework}")
     endif()
 endforeach()
