@@ -199,7 +199,7 @@ jobs:
     - name: Upload artifacts
       uses: actions/upload-artifact@v7
       with:
-        name: macOS-${{ matrix.osversion }}
+        name: macOS
         path: ${{ github.workspace }}/bundles/*.dmg
 
 # ------------------------------------------------------------------------------------------------------------------------------------------
@@ -330,20 +330,18 @@ jobs:
       if: startsWith(github.ref, 'refs/tags/')
       run: |
         shopt -s nullglob
-        TAGNAME=$(git rev-parse --abbrev-ref $GITHUB_REF)
+        TAGNAME="$GITHUB_REF_NAME"
         for type in Client Core Mono; do
-          files=(artifacts/macOS/Quassel$type*.dmg)
+          files=(artifacts/macOS*/Quassel$type*.dmg)
           [[ ${#files[@]} -eq 1 ]]
           mv "${files[0]}" assets/
         done
         windows_setups=(artifacts/Windows/quassel-*.exe)
         windows_archives=(artifacts/Windows/quassel-*.7z)
-        if [[ ${#windows_setups[@]} -gt 0 || ${#windows_archives[@]} -gt 0 ]]; then
-          [[ ${#windows_setups[@]} -eq 1 ]]
-          [[ ${#windows_archives[@]} -eq 1 ]]
-          mv "${windows_setups[0]}" assets/quassel-windows-setup-$TAGNAME.exe
-          mv "${windows_archives[0]}" assets/quassel-windows-$TAGNAME.7z
-        fi
+        [[ ${#windows_setups[@]} -eq 1 ]]
+        [[ ${#windows_archives[@]} -eq 1 ]]
+        mv "${windows_setups[0]}" "assets/quassel-windows-setup-$TAGNAME.exe"
+        mv "${windows_archives[0]}" "assets/quassel-windows-$TAGNAME.7z"
 
     - name: Create checksums for release assets
       if: startsWith(github.ref, 'refs/tags/')
