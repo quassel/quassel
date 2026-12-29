@@ -315,16 +315,17 @@ jobs:
     - name: Prepare source archive
       if: startsWith(github.ref, 'refs/tags/')
       run: |
-        mkdir assets
-        TAGNAME=$(git rev-parse --abbrev-ref $GITHUB_REF)
-        PREFIX=quassel-$TAGNAME/
-        TAR_BASE=assets/quassel-$TAGNAME
-        git archive --format=tar --prefix=$PREFIX -o $TAR_BASE.tar $TAGNAME
-        git submodule foreach --recursive "git archive --prefix=$PREFIX -o $TAR_BASE-\$sha1.tar HEAD"
+        shopt -s nullglob
+        mkdir -p assets
+        TAGNAME="$GITHUB_REF_NAME"
+        PREFIX="quassel-$TAGNAME/"
+        TAR_BASE="$PWD/assets/quassel-$TAGNAME"
+        git archive --format=tar --prefix="$PREFIX" -o "$TAR_BASE.tar" "$TAGNAME"
+        git submodule foreach --recursive "git archive --format=tar --prefix=\"${PREFIX}\$displaypath/\" -o \"$TAR_BASE-\$sha1.tar\" HEAD"
         # Workaround for https://lists.gnu.org/archive/html/bug-tar/2008-08/msg00002.html
-        for t in $TAR_BASE-*.tar; do tar --concatenate --file=$TAR_BASE.tar.xz "$t"; done
-        xz $TAR_BASE.tar
-        rm $TAR_BASE-*.tar
+        for t in "$TAR_BASE"-*.tar; do tar --concatenate --file="$TAR_BASE.tar" "$t"; done
+        xz "$TAR_BASE.tar"
+        rm -f "$TAR_BASE"-*.tar
 
     - name: Prepare packages for release
       if: startsWith(github.ref, 'refs/tags/')
