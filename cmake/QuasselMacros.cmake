@@ -266,6 +266,52 @@ function(quassel_add_executable _target)
         endif()
         find_program(MACDEPLOYQT_EXECUTABLE macdeployqt HINTS ${qt_bin_dir} REQUIRED)
 
+        # Deploy Qt's own translation catalogs into Contents/Resources/translations so
+        # QTranslator can load standard Qt dialog translations via qt.conf's Translations path.
+        if(NOT _qt_translations_dir)
+            set(_qt_tr_hints)
+            if(QMAKE_EXECUTABLE)
+                execute_process(
+                    COMMAND "${QMAKE_EXECUTABLE}" -query QT_INSTALL_TRANSLATIONS
+                    OUTPUT_VARIABLE _qmake_tr_dir
+                    OUTPUT_STRIP_TRAILING_WHITESPACE
+                    ERROR_QUIET
+                )
+                if(IS_DIRECTORY "${_qmake_tr_dir}")
+                    list(APPEND _qt_tr_hints "${_qmake_tr_dir}")
+                endif()
+            endif()
+            foreach(_prefix IN LISTS CMAKE_PREFIX_PATH)
+                list(APPEND _qt_tr_hints "${_prefix}/share/qt/translations" "${_prefix}/translations")
+            endforeach()
+            list(APPEND _qt_tr_hints "/opt/homebrew/share/qt/translations" "/usr/local/share/qt/translations")
+            find_path(_qt_translations_dir
+                NAMES qt_en.qm qtbase_en.qm
+                PATHS ${_qt_tr_hints}
+                NO_DEFAULT_PATH
+            )
+        endif()
+        if(_qt_translations_dir)
+            set(_qt_tr_globs "${_qt_translations_dir}/qt_*.qm" "${_qt_translations_dir}/qtbase_*.qm")
+            if(QUASSEL_HAVE_QT_MULTIMEDIA AND "${QUASSEL_QT_MULTIMEDIA_TARGET}" IN_LIST link_deps)
+                list(APPEND _qt_tr_globs "${_qt_translations_dir}/qtmultimedia_*.qm")
+            endif()
+            file(GLOB _qt_tr_files LIST_DIRECTORIES FALSE ${_qt_tr_globs})
+            list(FILTER _qt_tr_files EXCLUDE REGEX "/qt_help_[^/]+\\.qm$")
+            foreach(_qm IN LISTS _qt_tr_files)
+                get_filename_component(_qm_name "${_qm}" NAME)
+                file(REAL_PATH "${_qm}" _qm_real)
+                install(
+                    FILES "${_qm_real}"
+                    DESTINATION ${BUNDLE_PATH}/Contents/Resources/translations
+                    RENAME "${_qm_name}"
+                    COMPONENT ${ARG_COMPONENT}
+                )
+            endforeach()
+        else()
+            message(WARNING "Could not locate Qt translations directory (qt_en.qm) for macOS bundle deployment")
+        endif()
+
         # Collect additional library directories (e.g. keg-only Homebrew prefixes)
         # so macdeployqt and fixup_bundle can resolve linked libraries outside /opt/homebrew/lib.
         set(BUNDLE_EXTRA_LIB_DIRS)
