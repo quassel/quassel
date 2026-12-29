@@ -206,9 +206,18 @@ function(quassel_add_executable _target)
                     endif()
                     get_target_property(plugin_type ${plugin_target} QT_PLUGIN_TYPE)
                     if(plugin_type)
-                        install(
-                            FILES $<TARGET_FILE:${plugin_target}>
-                            DESTINATION ${BUNDLE_PATH}/Contents/PlugIns/${plugin_type}
+                        # Dereference symlinks (Homebrew installs plugins as relative symlinks
+                        # into Cellar, which become dangling symlinks if copied verbatim).
+                        install(CODE "
+                                set(_plugin_src \"$<TARGET_FILE:${plugin_target}>\")
+                                get_filename_component(_plugin_name \"\${_plugin_src}\" NAME)
+                                file(REAL_PATH \"\${_plugin_src}\" _plugin_real)
+                                file(INSTALL DESTINATION \"${BUNDLE_PATH}/Contents/PlugIns/${plugin_type}\"
+                                    TYPE FILE
+                                    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+                                    RENAME \"\${_plugin_name}\"
+                                    FILES \"\${_plugin_real}\")
+                            "
                             COMPONENT ${ARG_COMPONENT}
                         )
                     endif()
@@ -228,9 +237,13 @@ function(quassel_add_executable _target)
                 NO_DEFAULT_PATH
             )
             if(_qca_ossl_plugin)
+                get_filename_component(_qca_ossl_name "${_qca_ossl_plugin}" NAME)
+                file(REAL_PATH "${_qca_ossl_plugin}" _qca_ossl_real)
                 install(
-                    FILES "${_qca_ossl_plugin}"
+                    FILES "${_qca_ossl_real}"
                     DESTINATION ${BUNDLE_PATH}/Contents/PlugIns/crypto
+                    RENAME "${_qca_ossl_name}"
+                    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
                     COMPONENT ${ARG_COMPONENT}
                 )
             else()
