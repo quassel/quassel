@@ -18,6 +18,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 defaults:
   run:
     shell: bash
@@ -276,8 +279,10 @@ jobs:
     name: Post-Build
     runs-on: ubuntu-latest
     needs: [ build-linux, build-macos, build-windows ]
+    permissions:
+      contents: write
     env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
     - name: Check out source code
@@ -308,9 +313,9 @@ jobs:
       if: startsWith(github.ref, 'refs/tags/')
       run: |
         # Use the tag's annotation as release notes
-        TAGNAME=$(git rev-parse --abbrev-ref $GITHUB_REF)
-        MESSAGE=$(git tag -l --format='%(contents)' $TAGNAME | perl -ne 'print if not /-----BEGIN PGP SIGNATURE-----/../-----END PGP SIGNATURE-----/')
-        echo -e "Quassel $TAGNAME\n\n$MESSAGE" > release_notes.txt
+        TAGNAME="$GITHUB_REF_NAME"
+        MESSAGE=$(git tag -l --format='%(contents)' "$TAGNAME" | perl -ne 'print if not /-----BEGIN PGP SIGNATURE-----/../-----END PGP SIGNATURE-----/')
+        printf '%s\n' "$MESSAGE" > release_notes.txt
 
     - name: Prepare source archive
       if: startsWith(github.ref, 'refs/tags/')
@@ -346,13 +351,17 @@ jobs:
 
     - name: Create checksums for release assets
       if: startsWith(github.ref, 'refs/tags/')
-      run: find assets/ -type f -execdir sh -c 'sha256sum "$1" > "$1.sha256sum"' _ {} \;
+      run: |
+        cd assets
+        for f in *; do
+          [[ -f "$f" && "$f" != *.sha256sum ]] && sha256sum "$f" > "$f.sha256sum"
+        done
 
     - name: Create draft release
       if: startsWith(github.ref, 'refs/tags/')
       run: |
-        # The stock upload-release-asset action can only handle single files
-        # Instead, use the hub utility so we can upload all assets at once
-        assets=()
-        for asset in assets/*; do assets+=("-a" "$asset"); done
-        hub release create -d "${assets[@]}" -F release_notes.txt `git rev-parse --abbrev-ref $GITHUB_REF`
+        gh release create "$GITHUB_REF_NAME" assets/* \
+          --repo "$GITHUB_REPOSITORY" \
+          --draft \
+          --title "Quassel $GITHUB_REF_NAME" \
+          --notes-file release_notes.txt
