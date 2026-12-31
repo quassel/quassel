@@ -289,7 +289,9 @@ void Quassel::handleSignal(AbstractSignalWatcher::Action action)
         }
         break;
     case AbstractSignalWatcher::Action::HandleCrash:
+#ifdef Q_OS_WIN
         logBacktrace(instance()->coreDumpFileName());
+#endif
         exit(EXIT_FAILURE);
     }
 }

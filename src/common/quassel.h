@@ -240,7 +240,9 @@ private:
      */
     bool reloadConfig();
 
+#ifdef Q_OS_WIN
     void logBacktrace(const QString& filename);
+#endif
 
 private slots:
     void handleSignal(AbstractSignalWatcher::Action action);
