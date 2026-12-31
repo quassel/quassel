@@ -20,9 +20,8 @@
 
 #include "posixsignalwatcher.h"
 
-#include <sys/resource.h>
+#include <fcntl.h>
 #include <sys/socket.h>
-#include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -42,25 +41,24 @@ PosixSignalWatcher::PosixSignalWatcher(QObject* parent)
         return;
     }
 
+    // Never allow the signal handler's write() to block if signals arrive faster
+    // than the main thread can drain the socket.
+    int flags = ::fcntl(_sockpair[0], F_GETFL, 0);
+    if (flags != -1) {
+        ::fcntl(_sockpair[0], F_SETFL, flags | O_NONBLOCK);
+    }
+
     _notifier = new QSocketNotifier(_sockpair[1], QSocketNotifier::Read, this);
     connect(_notifier, &QSocketNotifier::activated, this, &PosixSignalWatcher::onNotify);
     _notifier->setEnabled(true);
 
+    // Only catch asynchronous signals here. Synchronous crash signals (SIGABRT,
+    // SIGSEGV, SIGBUS) cannot be deferred via a socketpair to the Qt event loop:
+    // returning from the handler re-executes the faulting instruction (or hangs
+    // on a full socket/lock) and suppresses native OS crash reporters.
     registerSignal(SIGINT);
     registerSignal(SIGTERM);
     registerSignal(SIGHUP);
-
-#ifdef HAVE_BACKTRACE
-    // we only handle crashes ourselves if coredumps are disabled
-    struct rlimit* limit = (rlimit*)malloc(sizeof(struct rlimit));
-    int rc = getrlimit(RLIMIT_CORE, limit);
-    if (rc == -1 || !((long)limit->rlim_cur > 0 || limit->rlim_cur == RLIM_INFINITY)) {
-        registerSignal(SIGABRT);
-        registerSignal(SIGSEGV);
-        registerSignal(SIGBUS);
-    }
-    free(limit);
-#endif
 }
 
 void PosixSignalWatcher::registerSignal(int signal)
@@ -95,11 +93,6 @@ void PosixSignalWatcher::onNotify(int sockfd)
     case SIGINT:
     case SIGTERM:
         emit handleSignal(Action::Terminate);
-        break;
-    case SIGABRT:
-    case SIGSEGV:
-    case SIGBUS:
-        emit handleSignal(Action::HandleCrash);
         break;
     default:
         ;
