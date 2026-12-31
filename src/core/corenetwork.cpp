@@ -742,10 +742,14 @@ void CoreNetwork::onSocketDisconnected()
     }
     else if (_autoReconnectCount != 0) {
         setConnectionState(Network::Reconnecting);
-        if (_autoReconnectCount == -1 || _autoReconnectCount == autoReconnectRetries())
-            doAutoReconnect();  // first try is immediate
-        else
-            _autoReconnectTimer.start();
+        if (_autoReconnectCount == -1 || _autoReconnectCount == autoReconnectRetries()) {
+            // Queue the immediate first retry on the event loop so QSslSocket / Qt 6's TLS
+            // backend can finish unwinding its error/disconnect path before reconnecting.
+            _autoReconnectTimer.start(0);
+        }
+        else {
+            _autoReconnectTimer.start(autoReconnectInterval() * 1000);
+        }
     }
 
     if (_metricsServer) {
@@ -758,9 +762,9 @@ void CoreNetwork::onSocketStateChanged(QAbstractSocket::SocketState socketState)
     Network::ConnectionState state;
     switch (socketState) {
     case QAbstractSocket::UnconnectedState:
-        state = Network::Disconnected;
+        setConnectionState(Network::Disconnected);
         onSocketDisconnected();
-        break;
+        return;
     case QAbstractSocket::HostLookupState:
     case QAbstractSocket::ConnectingState:
         state = Network::Connecting;
