@@ -59,8 +59,10 @@ void DataStreamPeer::processMessage(const QByteArray& msg)
     QDataStream stream(msg);
     stream.setVersion(QDataStream::Qt_4_2);
     QVariantList list;
-    if (!Serializers::deserialize(stream, features(), list))
+    if (!Serializers::deserialize(stream, features(), list)) {
         close("Peer sent corrupt data, closing down!");
+        return;
+    }
     if (stream.status() != QDataStream::Ok) {
         close("Peer sent corrupt data, closing down!");
         return;

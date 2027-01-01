@@ -21,9 +21,11 @@
 #include <QByteArray>
 #include <QDataStream>
 #include <QDateTime>
+#include <QIODevice>
 #include <QMetaType>
 #include <QTimeZone>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include "bufferinfo.h"
 #include "identity.h"
@@ -223,4 +225,165 @@ TEST_F(SerializersTest, featuresLegacyRoundTrip)
     EXPECT_FALSE(legacyOnly.isEnabled(Quassel::Feature::LongTime));
     EXPECT_FALSE(legacyOnly.isEnabled(Quassel::Feature::LongMessageId));
     EXPECT_FALSE(legacyOnly.isEnabled(Quassel::Feature::RichMessages));
+}
+
+namespace {
+
+enum class NestingKind
+{
+    QVariant,
+    QVariantList,
+    QVariantMap,
+};
+
+QByteArray buildNestedVariant(NestingKind kind, int depth)
+{
+    QByteArray wire;
+    QDataStream out(&wire, QIODevice::WriteOnly);
+    out.setVersion(QDataStream::Qt_4_2);
+
+    for (int i = 0; i < depth - 1; ++i) {
+        switch (kind) {
+        case NestingKind::QVariant:
+            out << static_cast<quint32>(Serializers::Types::VariantType::QVariant) << static_cast<qint8>(0);
+            break;
+        case NestingKind::QVariantList:
+            out << static_cast<quint32>(Serializers::Types::VariantType::QVariantList) << static_cast<qint8>(0)
+                << static_cast<quint32>(1);
+            break;
+        case NestingKind::QVariantMap:
+            out << static_cast<quint32>(Serializers::Types::VariantType::QVariantMap) << static_cast<qint8>(0)
+                << static_cast<quint32>(1) << QStringLiteral("k");
+            break;
+        }
+    }
+
+    out << static_cast<quint32>(Serializers::Types::VariantType::Int) << static_cast<qint8>(0) << static_cast<qint32>(42);
+    return wire;
+}
+
+QByteArray wrapInTopLevelList(const QByteArray& elementWire)
+{
+    QByteArray wire;
+    QDataStream out(&wire, QIODevice::WriteOnly);
+    out.setVersion(QDataStream::Qt_4_2);
+    out << static_cast<quint32>(1);
+    out.writeRawData(elementWire.constData(), elementWire.size());
+    return wire;
+}
+
+QVariant unwrapNestedVariant(const QVariant& value, NestingKind kind, int depth)
+{
+    QVariant current = value;
+    for (int i = 0; i < depth - 1; ++i) {
+        switch (kind) {
+        case NestingKind::QVariant:
+            return current;
+        case NestingKind::QVariantList: {
+            const QVariantList list = current.toList();
+            if (list.size() != 1)
+                return {};
+            current = list.first();
+            break;
+        }
+        case NestingKind::QVariantMap: {
+            const QVariantMap map = current.toMap();
+            if (map.size() != 1 || !map.contains(QStringLiteral("k")))
+                return {};
+            current = map.value(QStringLiteral("k"));
+            break;
+        }
+        }
+    }
+    return current;
+}
+
+}  // namespace
+
+TEST_F(SerializersTest, variantDepthLimitAllowedAndRejected)
+{
+    constexpr int maxDepth = 64;
+    const Quassel::Features features;
+    const NestingKind kinds[] = {NestingKind::QVariant, NestingKind::QVariantList, NestingKind::QVariantMap};
+
+    for (NestingKind kind : kinds) {
+        // Exactly at the limit (63 wrappers + 1 leaf QVariant) succeeds.
+        const QByteArray allowedWire = buildNestedVariant(kind, maxDepth);
+        {
+            QVariant output;
+            QDataStream in(allowedWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            ASSERT_TRUE(Serializers::deserialize(in, features, output));
+            EXPECT_TRUE(in.atEnd());
+            EXPECT_EQ(unwrapNestedVariant(output, kind, maxDepth).toInt(), 42);
+        }
+
+        // One level past the limit is rejected.
+        const QByteArray tooDeepWire = buildNestedVariant(kind, maxDepth + 1);
+        {
+            QVariant output;
+            QDataStream in(tooDeepWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            EXPECT_FALSE(Serializers::deserialize(in, features, output));
+        }
+
+        // Depth counter must unwind cleanly so valid messages on the same thread succeed.
+        {
+            const QByteArray leafWire = buildNestedVariant(NestingKind::QVariant, 1);
+            QVariant output;
+            QDataStream in(leafWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            ASSERT_TRUE(Serializers::deserialize(in, features, output));
+            EXPECT_TRUE(in.atEnd());
+            EXPECT_EQ(output.toInt(), 42);
+        }
+        {
+            QVariant output;
+            QDataStream in(allowedWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            ASSERT_TRUE(Serializers::deserialize(in, features, output));
+            EXPECT_TRUE(in.atEnd());
+            EXPECT_EQ(unwrapNestedVariant(output, kind, maxDepth).toInt(), 42);
+        }
+    }
+}
+
+TEST_F(SerializersTest, variantDepthLimitInTopLevelList)
+{
+    constexpr int maxDepth = 64;
+    const Quassel::Features features;
+    const NestingKind kinds[] = {NestingKind::QVariant, NestingKind::QVariantList, NestingKind::QVariantMap};
+
+    for (NestingKind kind : kinds) {
+        const QByteArray allowedWire = wrapInTopLevelList(buildNestedVariant(kind, maxDepth));
+        {
+            QVariantList output;
+            QDataStream in(allowedWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            ASSERT_TRUE(Serializers::deserialize(in, features, output));
+            EXPECT_TRUE(in.atEnd());
+            ASSERT_EQ(output.size(), 1);
+            EXPECT_EQ(unwrapNestedVariant(output.first(), kind, maxDepth).toInt(), 42);
+        }
+
+        const QByteArray tooDeepWire = wrapInTopLevelList(buildNestedVariant(kind, maxDepth + 1));
+        {
+            QVariantList output;
+            QDataStream in(tooDeepWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            EXPECT_FALSE(Serializers::deserialize(in, features, output));
+        }
+
+        // Subsequent valid top-level list succeeds after rejection.
+        const QByteArray leafListWire = wrapInTopLevelList(buildNestedVariant(NestingKind::QVariant, 1));
+        {
+            QVariantList output;
+            QDataStream in(leafListWire);
+            in.setVersion(QDataStream::Qt_4_2);
+            ASSERT_TRUE(Serializers::deserialize(in, features, output));
+            EXPECT_TRUE(in.atEnd());
+            ASSERT_EQ(output.size(), 1);
+            EXPECT_EQ(output.first().toInt(), 42);
+        }
+    }
 }
