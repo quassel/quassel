@@ -68,5 +68,5 @@ Thanks for reading,
 [web-home]: https://quassel-irc.org
 [dev-email]: mailto:devel@quassel-irc.org
 [repo-changelog]: ChangeLog
-[ci-badge]: https://github.com/quassel/quassel/workflows/Quassel%20CI/badge.svg?branch=master
+[ci-badge]: https://github.com/quassel/quassel/actions/workflows/main.yml/badge.svg?branch=master
 [ci-status-page]: https://github.com/quassel/quassel/actions?query=branch%3Amaster
