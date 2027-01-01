@@ -47,6 +47,8 @@ public:
     bool entered() const { return _entered; }
 
 private:
+    Q_DISABLE_COPY_MOVE(VariantDepthGuard)
+
     bool _entered{false};
 };
 
