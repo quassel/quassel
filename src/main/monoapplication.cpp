@@ -63,7 +63,7 @@ Quassel::QuitHandler MonolithicApplication::quitHandler()
 {
     return [this]() {
         qInfo() << "Client shutting down...";
-        connect(_client.get(), &QObject::destroyed, this, &MonolithicApplication::onClientDestroyed);
+        connect(_client.get(), &QObject::destroyed, this, &MonolithicApplication::onClientDestroyed, Qt::QueuedConnection);
         _client.release()->deleteLater();
     };
 }
@@ -82,7 +82,7 @@ void MonolithicApplication::onClientDestroyed()
 void MonolithicApplication::onCoreShutdown()
 {
     if (_core) {
-        connect(_core, &QObject::destroyed, QCoreApplication::instance(), &QCoreApplication::quit);
+        connect(_core, &QObject::destroyed, QCoreApplication::instance(), &QCoreApplication::quit, Qt::QueuedConnection);
     }
     _coreThread.quit();
     _coreThread.wait();
