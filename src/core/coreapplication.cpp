@@ -37,6 +37,6 @@ void CoreApplication::init()
 
 void CoreApplication::onShutdownComplete()
 {
-    connect(_core.get(), &QObject::destroyed, QCoreApplication::instance(), &QCoreApplication::quit);
+    connect(_core.get(), &QObject::destroyed, QCoreApplication::instance(), &QCoreApplication::quit, Qt::QueuedConnection);
     _core.release()->deleteLater();
 }
