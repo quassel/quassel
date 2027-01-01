@@ -1,6 +1,6 @@
 # This file sets up install locations for Quassel
 #
-# (C) 2015 by the Quassel Project <devel@quassel-irc.org>
+# (C) 2015-2027 by the Quassel Project <devel@quassel-irc.org>
 #
 # Redistribution and use is allowed according to the terms of the BSD license.
 # For details see the accompanying COPYING-CMAKE-SCRIPTS file.
